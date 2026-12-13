@@ -32,6 +32,9 @@ forecast = model.forecast(frame["date_time"].iloc[-1] + pd.Timedelta(hours=1), p
 np.testing.assert_array_equal(forecast["predicted_traffic_volume"], np.arange(24) + 100)
 assert m.optimal_model_path(np.array([[1, 9], [2, 8]])).indices == (0, 0)
 assert m.score_route(m.RouteSignals("consumer", 100, 100))["reliability_score"] == 100
+from opentrace_ml.cli import build_parser
+build_parser().parse_args(["rdd2022-split", "--root", "."])
+assert (Path(m.__file__).parent / "py.typed").is_file(), "py.typed marker missing"
 print(f"Verified opentrace-ml {m.__version__} from {m.__file__}")
 """
 

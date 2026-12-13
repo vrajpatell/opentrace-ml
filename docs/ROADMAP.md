@@ -8,7 +8,13 @@
 - [x] Provide synthetic, public UCI, and local CSV benchmark entry points.
 - [x] Report errors by forecast lead and record training convergence warnings.
 - [x] Validate across predeclared public-data seasons and independently held-out windows.
-- [ ] Add calibrated forecast intervals evaluated by lead time.
+- [x] Add calibrated forecast intervals evaluated by lead time (`ConformalTrafficForecaster`).
+- [x] Add direct multi-horizon forecasts, holidays/covariates, and gradient-boosted trees.
+- [x] Add chronological early stopping and convergence reports for the MLP.
+- [x] Add inverse-MSE ensemble blending and Page–Hinkley drift detection.
+- [x] Add multi-station evaluation tooling.
+- [ ] Evaluate the new models on UCI and multi-station public data.
+- [ ] Export direct models, blends, and interval radii to Go.
 - [x] Ship versioned neural and ensemble inference formats with Python/Go conformance fixtures.
 
 See [Neural forecasting](NEURAL_FORECASTING.md). This is an experimental Python
@@ -30,7 +36,7 @@ baseline; fixed-offset neural inference is available in Go. No pretrained weight
 - [x] Add native trace, GPS, GPX, GeoJSON, route, map-match, and metric APIs.
 - [x] Guarantee linear ordered-batch geolocation and logarithmic indexed lookup.
 - [x] Add race, fuzz-seed, conformance, and allocation benchmarks to CI.
-- [ ] Publish the Go module after API review and a tagged pre-release.
+- [x] Publish the Go module after API review and a tagged pre-release (`go/v0.2.0-alpha.1`).
 - [ ] Add benchmark regression reporting with `benchstat`.
 - [x] Define an open serialized format for Go traffic-forecast inference.
 
@@ -49,7 +55,9 @@ baseline; fixed-offset neural inference is available in Go. No pretrained weight
 - [x] Add per-class detection metrics at a configurable IoU threshold.
 - [x] Add runnable current-stage mini-projects.
 - [x] Add an optional RTMDet adapter and framework-free CPU smoke test (no weights bundled).
-- Add train/evaluate commands for an RDD2022 subset.
+- [x] Add split/predict/evaluate commands for RDD2022 with COCO-style AP.
+- [x] Merge repeated detections into one hazard per defect.
+- [ ] Publish a reference fine-tuned checkpoint with a model card.
 - [x] Add an original synthetic OSM-format fixture for offline graph integration tests.
 - [x] Add GPX parsing and timestamp normalization.
 
@@ -66,7 +74,10 @@ baseline; fixed-offset neural inference is available in Go. No pretrained weight
 
 - [x] Define a model-independent map-matcher protocol and offline callable adapter.
 - Connect forecasts to road-network edges.
+- [x] Add a built-in HMM map matcher for custom and OSMnx networks.
 - Map-match GPS traces with Valhalla.
+- [x] Make route-score weights configurable and fittable (Python and Go).
+- [x] Add an (ε, δ)-differentially private aggregate release.
 - Cluster repeated unmatched traces as candidate missing roads.
 - [x] Require distinct consenting-trip thresholds and explicit human review before exporting aggregate candidate cells.
 

@@ -43,11 +43,12 @@ def _timestamp(value: datetime | str) -> datetime:
         value = datetime.fromisoformat(value.replace("Z", "+00:00"))
     if not isinstance(value, datetime):
         raise TypeError("Timestamp must be a datetime or RFC3339 string")
-    if value.tzinfo is None or value.utcoffset() is None:
+    offset = value.utcoffset() if value.tzinfo is not None else None
+    if offset is None:
         raise ValueError("Timestamp must have an explicit UTC offset")
     if not 1 <= value.year <= 9999:
         raise ValueError("Timestamp must have a valid calendar year")
-    if value.utcoffset().total_seconds() % 60 or getattr(value, "nanosecond", 0):
+    if offset.total_seconds() % 60 or getattr(value, "nanosecond", 0):
         raise ValueError("Timestamps require whole-minute offsets and at most microsecond precision")
     try:
         value.astimezone(timezone.utc)
@@ -126,7 +127,7 @@ class PortableTrafficModel:
         if not isinstance(value, Mapping) or set(value) != _FIELDS:
             raise ValueError("Traffic model must contain exactly the v1 fields")
         try:
-            return cls(**value)
+            return cls(**value)  # type: ignore[arg-type]  # validated in __post_init__
         except TypeError as error:
             raise ValueError("Traffic model contains a field with an invalid type") from error
 

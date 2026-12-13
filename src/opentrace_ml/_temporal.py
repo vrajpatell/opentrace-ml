@@ -7,6 +7,7 @@ from numbers import Integral
 
 import numpy as np
 import pandas as pd
+from pandas.tseries.offsets import BaseOffset
 
 
 def positive_integer(value: int, name: str, *, minimum: int = 1) -> None:
@@ -14,7 +15,7 @@ def positive_integer(value: int, name: str, *, minimum: int = 1) -> None:
         raise ValueError(f"{name} must be an integer of at least {minimum}")
 
 
-def positive_frequency(frequency: str) -> pd.DateOffset:
+def positive_frequency(frequency: str) -> BaseOffset:
     try:
         offset = pd.tseries.frequencies.to_offset(frequency)
     except (TypeError, ValueError) as error:

@@ -15,7 +15,10 @@ Run formatting and static checks before opening a pull request:
 
 ```bash
 ruff check .
+mypy
 ```
+
+Build the API reference with `pip install -e '.[docs]' && mkdocs build --strict`.
 
 For Go changes, use Go 1.26 or newer and run:
 

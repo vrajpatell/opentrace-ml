@@ -20,6 +20,12 @@ weights. No external dataset is bundled in the package.
 - Attribution: Hogue, J. (2019), UCI Machine Learning Repository,
   DOI 10.24432/C5X60B.
 
+## Loop-detector benchmarks (user-supplied)
+
+`datasets.wide_sensor_frames` reads tables such as METR-LA or PEMS-BAY that
+users download themselves. OpenTrace does not download or bundle them; check
+each source's terms and attribution requirements before use or publication.
+
 ## OpenStreetMap
 
 - Purpose: road-network geometry and routing features.

@@ -282,3 +282,272 @@ def rolling_backtest(
             )
         )
     return pd.concat(folds, ignore_index=True)
+
+
+@dataclass(frozen=True, slots=True)
+class IntervalMetrics:
+    """Empirical quality of prediction intervals at a nominal coverage."""
+
+    coverage: float
+    nominal_coverage: float
+    mean_width: float
+    interval_score: float
+    samples: int
+
+    def as_dict(self) -> dict[str, float | int]:
+        return asdict(self)
+
+
+def interval_metrics(
+    actual: Sequence[float],
+    lower: Sequence[float],
+    upper: Sequence[float],
+    *,
+    nominal_coverage: float,
+) -> IntervalMetrics:
+    """Report empirical coverage, mean width, and the Winkler interval score.
+
+    The interval score (Gneiting and Raftery, 2007) is the width plus
+    ``2 / alpha`` times each miss distance, with ``alpha = 1 - nominal_coverage``.
+    Lower is better; it rewards narrow intervals only when they still cover.
+    """
+
+    values = [np.asarray(item, dtype=float) for item in (actual, lower, upper)]
+    if any(item.ndim != 1 for item in values) or len({item.shape for item in values}) != 1:
+        raise ValueError("actual, lower, and upper must be one-dimensional and equally long")
+    if values[0].size == 0:
+        raise ValueError("At least one sample is required")
+    if not all(np.isfinite(item).all() for item in values):
+        raise ValueError("Interval inputs must be finite")
+    y, low, high = values
+    if (low > high).any():
+        raise ValueError("Lower bounds cannot exceed upper bounds")
+    if not 0 < nominal_coverage < 1:
+        raise ValueError("nominal_coverage must be between 0 and 1")
+    alpha = 1 - nominal_coverage
+    width = high - low
+    score = width + (2 / alpha) * (np.maximum(low - y, 0) + np.maximum(y - high, 0))
+    return IntervalMetrics(
+        coverage=float(np.mean((y >= low) & (y <= high))),
+        nominal_coverage=float(nominal_coverage),
+        mean_width=float(width.mean()),
+        interval_score=float(score.mean()),
+        samples=int(y.size),
+    )
+
+
+COCO_IOU_THRESHOLDS: tuple[float, ...] = tuple(round(0.5 + 0.05 * i, 2) for i in range(10))
+
+
+def _match_label(
+    ground_truth: Sequence[Detection],
+    predictions: Sequence[Detection],
+    iou_thresholds: Sequence[float],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return prediction scores and a (threshold, prediction) true-positive matrix.
+
+    Matching follows COCO: within each frame, predictions are visited by
+    descending confidence and claim the unmatched ground-truth box with the
+    highest IoU at or above the threshold.
+    """
+
+    frames: dict[str | None, tuple[list[Detection], list[Detection]]] = {}
+    for item in ground_truth:
+        frames.setdefault(item.frame_id, ([], []))[0].append(item)
+    for item in predictions:
+        frames.setdefault(item.frame_id, ([], []))[1].append(item)
+    scores: list[float] = []
+    hits: list[np.ndarray] = []
+    for truths, guesses in frames.values():
+        ranked = sorted(range(len(guesses)), key=lambda i: -guesses[i].confidence)
+        guesses = [guesses[i] for i in ranked]
+        overlap = np.asarray(
+            [[bounding_box_iou(g.bbox, t.bbox) for t in truths] for g in guesses],
+            dtype=float,
+        ).reshape(len(guesses), len(truths))
+        frame_hits = np.zeros((len(iou_thresholds), len(guesses)), dtype=bool)
+        for row, threshold in enumerate(iou_thresholds):
+            taken = np.zeros(len(truths), dtype=bool)
+            for index in range(len(guesses)):
+                candidates = np.where(~taken & (overlap[index] >= threshold))[0]
+                if candidates.size:
+                    best = candidates[np.argmax(overlap[index, candidates])]
+                    taken[best] = True
+                    frame_hits[row, index] = True
+        scores.extend(g.confidence for g in guesses)
+        hits.append(frame_hits)
+    if not scores:
+        return np.zeros(0), np.zeros((len(iou_thresholds), 0), dtype=bool)
+    score_array = np.asarray(scores, dtype=float)
+    order = np.argsort(-score_array, kind="mergesort")
+    return score_array[order], np.concatenate(hits, axis=1)[:, order]
+
+
+def _curve(hits: np.ndarray, positives: int) -> tuple[np.ndarray, np.ndarray]:
+    true_positive = np.cumsum(hits)
+    false_positive = np.cumsum(~hits)
+    recall = true_positive / positives
+    precision = true_positive / np.maximum(true_positive + false_positive, np.finfo(float).eps)
+    return precision, recall
+
+
+def _interpolated_ap(precision: np.ndarray, recall: np.ndarray) -> float:
+    """COCO 101-point interpolated average precision."""
+    if precision.size == 0:
+        return 0.0
+    envelope = np.maximum.accumulate(precision[::-1])[::-1]
+    points = np.linspace(0.0, 1.0, 101)
+    indices = np.searchsorted(recall, points, side="left")
+    sampled = np.where(indices < envelope.size, envelope[np.minimum(indices, envelope.size - 1)], 0)
+    return float(sampled.mean())
+
+
+def _validate_ap_inputs(iou_thresholds: Sequence[float], confidence_threshold: float) -> None:
+    if not iou_thresholds or any(not 0 < float(t) <= 1 for t in iou_thresholds):
+        raise ValueError("iou_thresholds must be non-empty values in (0, 1]")
+    if not 0 <= confidence_threshold <= 1:
+        raise ValueError("confidence_threshold must be between 0 and 1")
+
+
+def precision_recall_curve(
+    ground_truth: Sequence[Detection],
+    predictions: Sequence[Detection],
+    *,
+    label: str,
+    iou_threshold: float = 0.5,
+) -> pd.DataFrame:
+    """Return precision and recall after each prediction of one label, by confidence.
+
+    Columns are ``confidence``, ``precision``, and ``recall``. Each row describes
+    the operating point that keeps every prediction at or above that confidence.
+    """
+
+    _validate_ap_inputs([iou_threshold], 0.0)
+    truths = [item for item in ground_truth if item.label == label]
+    guesses = [item for item in predictions if item.label == label]
+    scores, hits = _match_label(truths, guesses, [iou_threshold])
+    if not truths:
+        raise ValueError(f"No ground-truth boxes have label {label!r}")
+    precision, recall = _curve(hits[0], len(truths))
+    return pd.DataFrame({"confidence": scores, "precision": precision, "recall": recall})
+
+
+@dataclass(frozen=True, slots=True)
+class AveragePrecisionReport:
+    """COCO-style average precision per label and IoU threshold.
+
+    ``ap_by_label[label][i]`` is AP at ``iou_thresholds[i]``. Labels with no
+    ground truth are excluded from means, as in COCO; labels with ground truth
+    but no predictions score zero.
+    """
+
+    iou_thresholds: tuple[float, ...]
+    ap_by_label: dict[str, tuple[float, ...]]
+
+    def _mean(self, column: int | None) -> float:
+        if not self.ap_by_label:
+            return 0.0
+        rows = np.asarray(list(self.ap_by_label.values()))
+        return float(rows.mean() if column is None else rows[:, column].mean())
+
+    def ap_at(self, iou_threshold: float) -> dict[str, float]:
+        """AP for every label at one of the evaluated IoU thresholds."""
+        column = self.iou_thresholds.index(iou_threshold)
+        return {label: values[column] for label, values in sorted(self.ap_by_label.items())}
+
+    def map_at(self, iou_threshold: float) -> float:
+        """Mean AP across labels at one evaluated IoU threshold (e.g. mAP@0.5)."""
+        return self._mean(self.iou_thresholds.index(iou_threshold))
+
+    @property
+    def mean_average_precision(self) -> float:
+        """Mean over labels and all thresholds (COCO's AP@[.5:.95] by default)."""
+        return self._mean(None)
+
+    def as_dict(self) -> dict[str, object]:
+        report: dict[str, object] = {
+            "iou_thresholds": list(self.iou_thresholds),
+            "mean_average_precision": self.mean_average_precision,
+            "per_label": {
+                label: dict(zip((f"{t:.2f}" for t in self.iou_thresholds), values))
+                for label, values in sorted(self.ap_by_label.items())
+            },
+        }
+        if 0.5 in self.iou_thresholds:
+            report["map50"] = self.map_at(0.5)
+        return report
+
+
+def average_precision(
+    ground_truth: Sequence[Detection],
+    predictions: Sequence[Detection],
+    *,
+    iou_thresholds: Sequence[float] = COCO_IOU_THRESHOLDS,
+    confidence_threshold: float = 0.0,
+) -> AveragePrecisionReport:
+    """Compute COCO-style 101-point interpolated AP per label and IoU threshold.
+
+    The defaults reproduce COCO's AP@[.5:.95] for the "all areas" range without a
+    per-image detection limit. ``report.map_at(0.5)`` gives mAP@0.5 (PASCAL-style
+    threshold, COCO interpolation), comparable with RDD2022 papers that report
+    COCO metrics.
+    """
+
+    thresholds = tuple(float(t) for t in iou_thresholds)
+    _validate_ap_inputs(thresholds, confidence_threshold)
+    kept = [item for item in predictions if item.confidence >= confidence_threshold]
+    report: dict[str, tuple[float, ...]] = {}
+    for label in sorted({item.label for item in ground_truth}):
+        truths = [item for item in ground_truth if item.label == label]
+        _, hits = _match_label(truths, [item for item in kept if item.label == label], thresholds)
+        report[label] = tuple(
+            _interpolated_ap(*_curve(row, len(truths))) for row in hits
+        )
+    return AveragePrecisionReport(thresholds, report)
+
+
+def evaluate_stations(
+    frames: Mapping[str, pd.DataFrame],
+    candidates: Mapping[str, Callable[[], TrafficForecaster]],
+    *,
+    initial_window: int,
+    horizon: int,
+    step: int | None = None,
+    frequency: str = "h",
+    timestamp_column: str = "date_time",
+    target_column: str = "traffic_volume",
+) -> pd.DataFrame:
+    """Backtest every candidate on every station with identical folds.
+
+    Returns one row per (station, model) with MAE, RMSE, MAPE, sample count, and
+    the model's MAE rank at that station (1 is best). A model that wins on one
+    road but not others does not generalize; summarize with
+    ``result.groupby("model")[["mae", "rank"]].mean()``. Failures are raised with
+    the station and model name rather than silently skipped.
+    """
+
+    if not frames or not candidates:
+        raise ValueError("frames and candidates must be non-empty mappings")
+    rows: list[dict[str, object]] = []
+    for station, frame in frames.items():
+        for model, factory in candidates.items():
+            try:
+                folds = rolling_backtest(
+                    frame,
+                    forecaster_factory=factory,
+                    initial_window=initial_window,
+                    horizon=horizon,
+                    step=step,
+                    frequency=frequency,
+                    timestamp_column=timestamp_column,
+                    target_column=target_column,
+                )
+            except Exception as error:
+                raise RuntimeError(f"{model!r} failed on station {station!r}: {error}") from error
+            metrics = regression_metrics(
+                folds["actual"].to_numpy().tolist(), folds["predicted"].to_numpy().tolist()
+            )
+            rows.append({"station": str(station), "model": str(model), **metrics.as_dict()})
+    result = pd.DataFrame(rows)
+    result["rank"] = result.groupby("station")["mae"].rank(method="min").astype(int)
+    return result

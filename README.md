@@ -19,18 +19,22 @@ the stack.
 
 | Area | Available capability |
 |---|---|
-| Computer vision | Parse RDD2022-style Pascal VOC annotations; callable and optional RTMDet adapters |
-| Evaluation | Calculate per-class detection metrics and rolling traffic-forecast backtests |
-| Forecasting | Incremental linear learning, a CPU neural network, persistence, and seasonal baselines; export linear, neural, and built-in ensemble models for native Go inference |
-| Forecast ensembles | Dynamic-programming model selection by forecast lead, with parallel CPU calibration and refitting |
+| Computer vision | Parse RDD2022-style Pascal VOC annotations; callable and optional RTMDet adapters; merge repeated sightings into one hazard |
+| Evaluation | Per-class detection metrics, COCO-style AP/mAP and PR curves, rolling and multi-station forecast backtests, interval coverage |
+| Forecasting | Incremental linear learning with drift detection, a CPU neural network with chronological early stopping, direct 24-hour models (gradient-boosted trees by default) with holidays and covariates, persistence and seasonal baselines; export linear, neural, and built-in ensemble models for native Go inference |
+| Uncertainty | Conformal prediction intervals per forecast lead around any forecaster |
+| Forecast ensembles | Dynamic-programming model selection or inverse-MSE blending by forecast lead, with parallel CPU calibration and refitting |
 | Geospatial | Interpolate detections onto GPS traces and export GeoJSON |
-| Private traces | Enforce consent, pseudonymize trip IDs, and clean GPX samples |
-| Map matching | Validate ordered matched and unmatched observations through an engine-independent contract |
-| Routing | Score route reliability from damage, congestion, map uncertainty, and distance |
+| Private traces | Enforce consent, pseudonymize trip IDs, clean GPX samples, and release aggregates with optional differential privacy |
+| Map matching | Engine-independent contract plus a built-in HMM (Newson–Krumm) matcher for custom or OSMnx road networks |
+| Routing | Score route reliability from damage, congestion, map uncertainty, and distance with configurable or fitted weights |
+| Command line | `opentrace-ml` tools to split RDD2022, run RTMDet checkpoints, and score detections |
 | Go execution core | Run trace, geospatial, routing, map-matching, GPX, GeoJSON, and metric operations without Python or CGo |
 
 OpenTrace ML does **not** yet ship a trained detector, live API, routing service,
-web application, third-party dataset, or production map-matcher integration.
+web application, third-party dataset, or Valhalla integration. See the
+[ML capabilities guide](docs/ML_CAPABILITIES.md) for what each new tool
+guarantees and what has not yet been evaluated on public data.
 These are staged in the [roadmap](docs/ROADMAP.md).
 
 
@@ -62,15 +66,20 @@ review; OpenTrace never treats one unmatched trace as a missing road.
 
 ## Install
 
-OpenTrace ML supports Python 3.10, 3.11, and 3.12.
+OpenTrace ML supports Python 3.10 through 3.13.
 
-For the published Python alpha, select the prerelease explicitly:
+The Python alpha is not on PyPI yet. Until the `v0.2.0a1` GitHub prerelease
+triggers the [publishing workflow](docs/RELEASING.md), install from a source
+checkout (below) or directly from GitHub:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install 'opentrace-ml==0.2.0a1'
+python -m pip install 'opentrace-ml @ git+https://github.com/vrajpatell/opentrace-ml.git'
 ```
+
+After publication, select the prerelease explicitly with
+`python -m pip install 'opentrace-ml==0.2.0a1'`.
 
 On Windows PowerShell, use `.venv\Scripts\Activate.ps1` to activate the environment.
 For development and the repository examples, use a source checkout:
@@ -179,9 +188,41 @@ The JSON report includes aggregate and lead-time errors, training warnings,
 data-window selection, seed, and dependency versions. Forecast evaluation
 rejects duplicate timestamps and gaps; the hourly window helper collapses only
 agreeing duplicate readings and never fills gaps. Neural forecasts are
-experimental point estimates, with no calibrated uncertainty or Go export yet.
+experimental point estimates; wrap any forecaster in `ConformalTrafficForecaster`
+for calibrated intervals. Neural models export to Go for fixed-offset inference
+(see [portable model contracts](docs/PORTABLE_NEURAL.md)).
 See the [neural forecasting guide](docs/NEURAL_FORECASTING.md) for the evaluation
 protocol, compatibility changes, and contribution ideas.
+
+## Intervals, direct forecasts, and hazards
+
+```python
+from opentrace_ml import (
+    ConformalTrafficForecaster, DirectTrafficForecaster, cluster_detections,
+    hazard_route_counts,
+)
+
+# 90% intervals around a direct gradient-boosted 24-hour model with holidays.
+model = ConformalTrafficForecaster(
+    lambda: DirectTrafficForecaster(lags=24, horizon=24, holidays=holidays),
+    coverage=0.9, calibration_windows=10,
+).fit_frame(frame)
+forecast = model.forecast(next_hour, periods=24)  # adds lower/upper columns
+
+# Count each pothole once, however many frames saw it.
+potholes, other_hazards = hazard_route_counts(cluster_detections(located, radius_m=8))
+```
+
+Score detectors with COCO-style AP from the command line:
+
+```bash
+opentrace-ml rdd2022-split --root /data/RDD2022/train --output split.json
+opentrace-ml evaluate-detections --annotations /data/RDD2022/train \
+  --predictions predictions.json --split split.json
+```
+
+See [ML capabilities](docs/ML_CAPABILITIES.md) and the
+[RDD2022 workflow](docs/RDD2022.md).
 
 ## Python quick start
 
@@ -299,11 +340,14 @@ documentation. You can also comment on an issue before starting work.
 
 ## Contributing
 
+Please follow the [code of conduct](CODE_OF_CONDUCT.md) and report
+vulnerabilities privately as described in the [security policy](SECURITY.md).
+
 1. Read [CONTRIBUTING.md](CONTRIBUTING.md) and
    [DATA_LICENSES.md](DATA_LICENSES.md).
 2. Fork the repository and create a focused branch.
 3. Add tests for externally visible behavior.
-4. Run `ruff check .` and `python -m pytest -q`.
+4. Run `ruff check .`, `mypy`, and `python -m pytest -q`.
 5. Open a pull request describing the behavior and data/licensing impact.
 
 Do not commit datasets, private GPS traces, credentials, or model weights.
@@ -330,9 +374,15 @@ source for editing OpenStreetMap. OpenTrace does not upload them to OSM.
 | `models.py` | Stable detection and GPS data contracts |
 | `vision.py` | Model-agnostic annotation parsing |
 | `protocols.py` | Detector and traffic-forecaster adapter contracts |
-| `evaluation.py` | Detection metrics and rolling forecast evaluation |
-| `forecasting.py` | Incremental traffic-volume forecasting |
-| `neural.py` | Batch CPU neural forecasting with training-only scaling |
+| `evaluation.py` | Detection metrics, COCO-style AP, interval metrics, rolling and multi-station evaluation |
+| `forecasting.py` | Incremental traffic-volume forecasting with prequential drift monitoring |
+| `neural.py` | Batch CPU neural forecasting with training-only scaling and optional early stopping |
+| `direct.py` | Direct multi-horizon forecasting with holidays and known-future covariates |
+| `conformal.py` | Conformal prediction intervals per forecast lead |
+| `drift.py` | Page–Hinkley change detection |
+| `hazards.py` | Clustering repeated detections into road hazards |
+| `hmm_matching.py` | HMM map matching over directed road networks |
+| `cli.py` | `opentrace-ml` command-line tools |
 | `baselines.py` | Persistence and seasonal-naive reference forecasts |
 | `ensemble.py` | Dynamic-programming horizon selection and parallel candidate training |
 | `portable_forecasting.py` | Validated JSON model snapshots and portable inference |
@@ -340,12 +390,14 @@ source for editing OpenStreetMap. OpenTrace does not upload them to OSM.
 | `gpx.py` | Timestamped GPX loading and normalization |
 | `trace.py` | Consent, pseudonymization, and trace cleaning |
 | `map_matching.py` | Engine-independent matched/unmatched trace contracts |
-| `routing.py` | Transparent, auditable route scoring |
+| `routing.py` | Transparent, auditable route scoring with configurable and fitted weights |
+| `aggregation.py` | Thresholded and differentially private aggregate exports |
 | `datasets.py` | Metadata and optional public-data adapters |
 | `go/` | Native standard-library-only execution core and adapters |
 | `spec/v1/` | Language-neutral JSON contracts |
 | `go/testdata/conformance/v1/` | Shared Python/Go compatibility fixtures, also included in downloaded Go modules |
 
+API reference: build it locally with `pip install -e '.[docs]' && mkdocs serve`.
 See the [architecture notes](docs/ARCHITECTURE.md),
 [current-stage use cases](docs/USE_CASES.md), and [roadmap](docs/ROADMAP.md) for
 the design boundaries and planned integrations.
