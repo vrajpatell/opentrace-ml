@@ -1,4 +1,5 @@
-include LICENSE README.md CHANGELOG.md CONTRIBUTING.md DATA_LICENSES.md
+include LICENSE NOTICE README.md CHANGELOG.md CONTRIBUTING.md DATA_LICENSES.md
+include SECURITY.md CODE_OF_CONDUCT.md CITATION.cff mkdocs.yml
 recursive-include docs *.md
 recursive-include examples *.py
 recursive-include scripts *.py

@@ -81,7 +81,7 @@ returns no partial result on failure.
 ## Versioned inference contract
 
 The format is `opentrace.traffic-linear.v1`, described in
-[`spec/v1/traffic-model.schema.json`](../spec/v1/traffic-model.schema.json).
+[`spec/v1/traffic-model.schema.json`](https://github.com/vrajpatell/opentrace-ml/blob/main/spec/v1/traffic-model.schema.json).
 
 | Field | Meaning |
 |---|---|

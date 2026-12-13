@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
+
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import ParseError as DefusedParseError
+from defusedxml.ElementTree import parse as safe_parse
 
 from .models import BoundingBox, Detection
 
@@ -21,7 +25,13 @@ def parse_pascal_voc(
     """
 
     path = Path(annotation_path)
-    root = ET.parse(path).getroot()
+    try:
+        root = safe_parse(path).getroot()
+    except DefusedXmlException as error:
+        raise ValueError(f"{path.name} uses forbidden XML entities or DTD features") from error
+    # On Python 3.10 defusedxml raises its own ParseError copy, not the stdlib class.
+    except (ParseError, DefusedParseError) as error:
+        raise ValueError(f"{path.name} is not valid XML") from error
     detections: list[Detection] = []
 
     for item in root.findall("object"):

@@ -62,7 +62,7 @@ The [UCI Metro Interstate Traffic Volume dataset](https://archive.ics.uci.edu/da
 contains hourly westbound I-94 counts for one station. It is credited to Hogue
 (2019), DOI [10.24432/C5X60B](https://doi.org/10.24432/C5X60B), under CC BY 4.0.
 Keep its timestamps in their documented local time basis; do not silently label
-naive timestamps as UTC. See [data attribution](../DATA_LICENSES.md).
+naive timestamps as UTC. See [data attribution](https://github.com/vrajpatell/opentrace-ml/blob/main/DATA_LICENSES.md).
 
 ## Time and data-quality rules
 

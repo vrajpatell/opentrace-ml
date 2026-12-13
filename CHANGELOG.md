@@ -1,5 +1,47 @@
 # Changelog
 
+## Unreleased
+
+Release hardening:
+
+- Replace pandas `dayofweek` (deprecated in pandas 3) with `day_of_week`; tests
+  now fail on any deprecation raised from OpenTrace code.
+- Single version source (`opentrace_ml.__version__`) for packaging, CI, and the
+  release workflow; CITATION.cff updated to 0.2.0a1.
+- Bound major versions of numpy, pandas, and scikit-learn; add Python 3.13.
+- Ship `py.typed`; type-check the package with mypy in CI.
+- Parse GPX and Pascal VOC files with `defusedxml` (new dependency); entity
+  expansion and DTD tricks now raise `ValueError`.
+- Add SECURITY.md, CODE_OF_CONDUCT.md, a pull-request template, Dependabot, and
+  an mkdocs API reference built strictly in CI.
+- README no longer claims the Python alpha is on PyPI before it is published.
+
+Machine learning:
+
+- `ConformalTrafficForecaster`, `conformal_quantile`, and `interval_metrics`
+  (coverage, width, Winkler score).
+- `DirectTrafficForecaster`: direct multi-horizon forecasts with any
+  scikit-learn regressor (gradient-boosted trees by default), holiday flags,
+  and known-future covariates; `datasets.uci_covariates`.
+- `NeuralTrafficForecaster(early_stopping=True)` with chronological validation
+  and a `training_report` for every fit. Default L-BFGS results are unchanged.
+- `HorizonEnsembleForecaster(combination="blend")` with inverse-MSE weights.
+- `PageHinkleyDetector`; `OnlineTrafficForecaster` records prequential
+  residuals and drift events.
+- `evaluate_stations`, `datasets.select_regular_window`, and
+  `datasets.wide_sensor_frames` for multi-station (e.g. METR-LA) evaluation.
+- COCO-style `average_precision` and `precision_recall_curve`, verified against
+  pycocotools.
+- `cluster_detections`, `hazard_route_counts`, and `hazards_to_geojson`.
+- `HMMMapMatcher`, `RoadNetwork`, and `RoadEdge` (Newson–Krumm HMM matching).
+- `RouteScoreWeights`, `fit_route_weights`, and Go `ScoreRouteWithWeights`.
+- `private_aggregate_unmatched_traces` and `dp_release_threshold`
+  ((ε, δ)-differential privacy per trip pseudonym).
+- `opentrace-ml` CLI: `rdd2022-split`, `predict-detections`, `evaluate-detections`.
+
+No exported model format changed. Direct models, blended ensembles, and
+conformal intervals have no Go export yet.
+
 ## 0.2.0a1 — 2026-10-21
 
 - Reject invalid route distances/IDs/counts, non-finite detection timestamps,

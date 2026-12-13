@@ -1,0 +1,83 @@
+site_name: OpenTrace ML
+site_description: Composable computer-vision, traffic-forecasting, and route-intelligence primitives.
+repo_url: https://github.com/vrajpatell/opentrace-ml
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: false
+            members_order: source
+            show_root_heading: false
+            filters: ["!^_"]
+markdown_extensions:
+  - admonition
+  - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Home: index.md
+  - ML capabilities: ML_CAPABILITIES.md
+  - RDD2022 workflow: RDD2022.md
+  - Design:
+      - Architecture: ARCHITECTURE.md
+      - Use cases: USE_CASES.md
+      - Roadmap: ROADMAP.md
+  - Forecasting:
+      - Neural forecasting: NEURAL_FORECASTING.md
+      - Horizon ensembles: HORIZON_ENSEMBLE.md
+      - Portable models: PORTABLE_NEURAL.md
+      - Portable traffic inference: STAGE_5.md
+  - Privacy and traces:
+      - Baselines: STAGE_2.md
+      - Trace preparation: STAGE_3.md
+      - Map matching: STAGE_4.md
+      - Key management: PRIVACY_AND_KEY_MANAGEMENT.md
+  - Go:
+      - Performance contracts: GO_PERFORMANCE.md
+  - Releases:
+      - 0.2.0a1 readiness: RELEASE_READINESS.md
+      - Releasing: RELEASING.md
+  - API reference:
+      - Forecasting:
+          - forecasting: api/forecasting.md
+          - neural: api/neural.md
+          - direct: api/direct.md
+          - conformal: api/conformal.md
+          - ensemble: api/ensemble.md
+          - baselines: api/baselines.md
+          - drift: api/drift.md
+          - portable_forecasting: api/portable_forecasting.md
+          - portable_neural: api/portable_neural.md
+          - portable_ensemble: api/portable_ensemble.md
+      - Evaluation: api/evaluation.md
+      - Vision:
+          - vision: api/vision.md
+          - detectors: api/detectors.md
+          - hazards: api/hazards.md
+      - Geo and routing:
+          - geo: api/geo.md
+          - gpx: api/gpx.md
+          - trace: api/trace.md
+          - map_matching: api/map_matching.md
+          - hmm_matching: api/hmm_matching.md
+          - routing: api/routing.md
+          - aggregation: api/aggregation.md
+      - Contracts:
+          - models: api/models.md
+          - protocols: api/protocols.md
+      - Data and CLI:
+          - datasets: api/datasets.md
+          - cli: api/cli.md

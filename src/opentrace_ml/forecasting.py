@@ -14,6 +14,7 @@ from sklearn.linear_model import SGDRegressor
 from sklearn.preprocessing import StandardScaler
 
 from ._temporal import positive_frequency, positive_integer, validated_traffic_frame
+from .drift import PageHinkleyDetector
 from .portable_forecasting import PortableTrafficModel
 
 
@@ -22,9 +23,22 @@ class OnlineTrafficForecaster:
 
     ``update`` calls ``partial_fit`` so a running service can learn from each new
     traffic observation without retraining from scratch.
+
+    Each update first scores the model on the new observation before learning
+    from it (prequential evaluation) and stores the error in ``last_residual``.
+    Pass a ``drift_detector`` such as :class:`PageHinkleyDetector` to monitor
+    absolute errors; detected changes are appended to ``drift_events`` and the
+    model keeps learning. Decide in the application whether to alert or retrain.
     """
 
-    def __init__(self, lags: int = 6, random_state: int = 42, *, step_size: float = 0.2) -> None:
+    def __init__(
+        self,
+        lags: int = 6,
+        random_state: int = 42,
+        *,
+        step_size: float = 0.2,
+        drift_detector: PageHinkleyDetector | None = None,
+    ) -> None:
         positive_integer(lags, "lags")
         positive_integer(random_state, "random_state", minimum=0)
         if isinstance(step_size, bool) or not math.isfinite(step_size) or not 0 < step_size <= 1:
@@ -42,6 +56,11 @@ class OnlineTrafficForecaster:
         )
         self._fitted = False
         self._last_timestamp: pd.Timestamp | None = None
+        if drift_detector is not None and not hasattr(drift_detector, "update"):
+            raise TypeError("drift_detector must provide update(value) -> bool")
+        self.drift_detector = drift_detector
+        self.drift_events: list[pd.Timestamp] = []
+        self.last_residual: float | None = None
 
     @staticmethod
     def _as_datetime(value: datetime | pd.Timestamp | str) -> pd.Timestamp:
@@ -64,7 +83,7 @@ class OnlineTrafficForecaster:
             raise RuntimeError(f"Need {self.lags} observations before forecasting")
 
         hour = timestamp.hour + timestamp.minute / 60.0
-        weekday = timestamp.dayofweek
+        weekday = timestamp.day_of_week
         calendar = [
             math.sin(2 * math.pi * hour / 24),
             math.cos(2 * math.pi * hour / 24),
@@ -85,6 +104,11 @@ class OnlineTrafficForecaster:
         self._require_later_timestamp(parsed)
         if len(self._history) == self.lags:
             features = self._features(parsed, self._history)
+            residual = None
+            if self._fitted:
+                before = float(self._model.predict(self._scaler.transform(features))[0])
+                if math.isfinite(before):
+                    residual = volume - max(0.0, before)
             scaler, model = deepcopy(self._scaler), deepcopy(self._model)
             scaler.partial_fit(features)
             if self._fitted:
@@ -106,6 +130,10 @@ class OnlineTrafficForecaster:
                 raise ValueError("Traffic parameters exceed the supported numeric range")
             self._scaler, self._model = scaler, model
             self._fitted = True
+            if residual is not None:
+                self.last_residual = residual
+                if self.drift_detector is not None and self.drift_detector.update(abs(residual)):
+                    self.drift_events.append(parsed)
         self._history.append(volume)
         self._last_timestamp = parsed
 

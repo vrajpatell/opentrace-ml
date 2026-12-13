@@ -5,7 +5,11 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from itertools import pairwise
 from pathlib import Path
-from xml.etree import ElementTree
+from xml.etree.ElementTree import ParseError
+
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import ParseError as DefusedParseError
+from defusedxml.ElementTree import parse as safe_parse
 
 from .models import GeoPoint
 
@@ -28,8 +32,13 @@ def load_gpx_points(path: str | Path) -> list[GeoPoint]:
     """
 
     try:
-        root = ElementTree.parse(path).getroot()
-    except ElementTree.ParseError as error:
+        # defusedxml rejects entity expansion and external references in
+        # user-supplied files instead of resolving them.
+        root = safe_parse(path).getroot()
+    except DefusedXmlException as error:
+        raise ValueError("GPX file uses forbidden XML entities or DTD features") from error
+    # On Python 3.10 defusedxml raises its own ParseError copy, not the stdlib class.
+    except (ParseError, DefusedParseError) as error:
         raise ValueError("GPX file is not valid XML") from error
 
     points: list[tuple[float, float, datetime]] = []

@@ -104,7 +104,7 @@ def _calibrate(
     frequency: str,
     timestamp: str,
     target: str,
-) -> tuple[np.ndarray, list[dict[str, str]]]:
+) -> tuple[np.ndarray, list[dict[str, str]], np.ndarray]:
     try:
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -122,11 +122,35 @@ def _calibrate(
         # Divide before summing to avoid overflow when averaging large finite losses.
         errors = errors.reshape(-1, horizon)
         lead_mae = (errors / len(errors)).sum(axis=0)
-        if not np.isfinite(lead_mae).all():
+        with np.errstate(over="ignore"):
+            lead_mse = ((errors / np.sqrt(len(errors))) ** 2).sum(axis=0)
+        if not np.isfinite(lead_mae).all() or not np.isfinite(lead_mse).all():
             raise ValueError("Calibration losses overflowed")
-        return lead_mae, _warning_report(caught)
+        return lead_mae, _warning_report(caught), lead_mse
     except Exception as error:
         raise RuntimeError(f"Candidate {name!r} failed during calibration: {error}") from error
+
+
+def inverse_mse_weights(lead_mse: np.ndarray) -> np.ndarray:
+    """Per-lead Bates-Granger weights proportional to 1 / calibration MSE.
+
+    ``lead_mse[h, m]`` must be finite and non-negative. Rows sum to one. When a
+    lead has candidates with zero error, those candidates share the weight.
+    """
+    values = np.asarray(lead_mse, dtype=float)
+    if values.ndim != 2 or 0 in values.shape:
+        raise ValueError("lead_mse must be a non-empty horizon-by-candidate matrix")
+    if not np.isfinite(values).all() or (values < 0).any():
+        raise ValueError("lead_mse must be finite and non-negative")
+    weights = np.empty_like(values)
+    for lead, row in enumerate(values):
+        perfect = row == 0
+        if perfect.any():
+            weights[lead] = perfect / perfect.sum()
+        else:
+            inverse = 1.0 / row
+            weights[lead] = inverse / inverse.sum()
+    return weights
 
 
 def _refit(
@@ -162,6 +186,7 @@ def _run(function: Callable[..., _Result], arguments: list[tuple], n_jobs: int) 
 class _FittedEnsemble:
     models: dict[str, TrafficForecaster]
     path: tuple[str, ...]
+    weights: np.ndarray | None
     report: dict[str, object]
     last_timestamp: pd.Timestamp
     frequency: str
@@ -174,7 +199,12 @@ class HorizonEnsembleForecaster:
     TrafficForecaster instances. The final ``validation_folds * horizon`` rows
     supply expanding-window validation; preceding rows form the first training
     window. Each candidate is evaluated independently, optionally in CPU processes.
-    Only selected candidates are refit on all observations. See
+
+    ``combination="select"`` (default) picks one candidate per lead with the
+    dynamic-programming path and refits only selected candidates.
+    ``combination="blend"`` instead averages every candidate at each lead with
+    inverse-MSE (Bates-Granger) weights from the same calibration windows; it
+    refits all candidates and has no Go export format yet. See
     ``docs/HORIZON_ENSEMBLE.md`` for evaluation and multiprocessing constraints.
     """
 
@@ -187,7 +217,12 @@ class HorizonEnsembleForecaster:
         switch_penalty: float = 0.0,
         n_jobs: int = 1,
         frequency: str = "h",
+        combination: str = "select",
     ) -> None:
+        if combination not in ("select", "blend"):
+            raise ValueError("combination must be 'select' or 'blend'")
+        if combination == "blend" and switch_penalty:
+            raise ValueError("switch_penalty applies only to combination='select'")
         if not isinstance(candidates, Mapping) or not candidates:
             raise ValueError("candidates must be a non-empty mapping of names to factories")
         if any(not isinstance(name, str) or not name.strip() for name in candidates):
@@ -205,6 +240,7 @@ class HorizonEnsembleForecaster:
         self.switch_penalty = float(switch_penalty)
         self.n_jobs = int(n_jobs)
         self.frequency = frequency
+        self.combination = combination
         self._state: _FittedEnsemble | None = None
 
     @property
@@ -224,6 +260,8 @@ class HorizonEnsembleForecaster:
         state = self._state
         if state is None:
             raise RuntimeError("Fit the ensemble before exporting")
+        if state.weights is not None:
+            raise ValueError("Blended ensembles have no v1 export format; use 'select'")
         zone = state.last_timestamp.tz
         if zone is None or not (isinstance(zone, timezone) or str(zone) == "UTC"):
             raise ValueError("Ensemble export requires UTC or a fixed datetime.timezone")
@@ -232,9 +270,14 @@ class HorizonEnsembleForecaster:
             raise ValueError("Ensemble export requires integer-second cadence")
         components = {}
         for name, model in state.models.items():
-            if type(model) in (NeuralTrafficForecaster, OnlineTrafficForecaster):
+            if isinstance(model, (NeuralTrafficForecaster, OnlineTrafficForecaster)) and type(
+                model
+            ) in (NeuralTrafficForecaster, OnlineTrafficForecaster):
                 components[name] = model.export_model().to_dict()
-            elif type(model) is SeasonalNaiveForecaster:
+            elif type(model) is SeasonalNaiveForecaster and isinstance(
+                model, SeasonalNaiveForecaster
+            ):
+                assert model._season is not None
                 components[name] = {
                     "format": "opentrace.seasonal.v1",
                     "season": model._season.tolist(),
@@ -284,7 +327,11 @@ class HorizonEnsembleForecaster:
         losses = np.column_stack([result[0] for result in results])
         selection = optimal_model_path(losses, switch_penalty=self.switch_penalty)
         path = tuple(names[index] for index in selection.indices)
+        weights = None
         selected = [name for name in names if name in path]
+        if self.combination == "blend":
+            weights = inverse_mse_weights(np.column_stack([result[2] for result in results]))
+            selected = [name for i, name in enumerate(names) if weights[:, i].any()]
         fitted = _run(
             _refit,
             [
@@ -302,10 +349,18 @@ class HorizonEnsembleForecaster:
             "candidate_order": list(names),
             "selected_models": list(path),
             "selection": selection.as_dict(),
+            "combination": self.combination,
+            "blend_weights": None if weights is None else {
+                name: weights[:, i].tolist() for i, name in enumerate(names)
+            },
             "calibration_start": ordered.iloc[initial_window][timestamp_column].isoformat(),
             "training_end": ordered.iloc[-1][timestamp_column].isoformat(),
             "candidates": {
-                name: {"lead_mae": results[i][0].tolist(), "warnings": results[i][1]}
+                name: {
+                    "lead_mae": results[i][0].tolist(),
+                    "lead_mse": results[i][2].tolist(),
+                    "warnings": results[i][1],
+                }
                 for i, name in enumerate(names)
             },
             "refit_warnings": {name: result[1] for name, result in zip(selected, fitted)},
@@ -313,6 +368,7 @@ class HorizonEnsembleForecaster:
         self._state = _FittedEnsemble(
             dict(zip(selected, (result[0] for result in fitted))),
             path,
+            weights,
             report,
             ordered.iloc[-1][timestamp_column],
             self.frequency,
@@ -337,7 +393,8 @@ class HorizonEnsembleForecaster:
             state.last_timestamp, start, periods, frequency, state.frequency
         )
         predictions = {}
-        for name in dict.fromkeys(state.path[:periods]):
+        names = tuple(state.models) if state.weights is not None else state.path[:periods]
+        for name in dict.fromkeys(names):
             try:
                 raw = state.models[name].forecast(start, periods=periods, frequency=frequency)
                 forecast = validated_traffic_frame(raw, "timestamp", "predicted_traffic_volume")
@@ -346,11 +403,13 @@ class HorizonEnsembleForecaster:
                 predictions[name] = forecast["predicted_traffic_volume"].to_numpy()
             except Exception as error:
                 raise RuntimeError(f"Candidate {name!r} failed during forecast: {error}") from error
-        return pd.DataFrame(
-            {
-                "timestamp": timestamps,
-                "predicted_traffic_volume": [
-                    predictions[name][i] for i, name in enumerate(state.path[:periods])
-                ],
-            }
-        )
+        if state.weights is not None:
+            order = tuple(self.candidates)
+            values = np.zeros(periods)
+            for i, name in enumerate(order):
+                if name in predictions:
+                    values += state.weights[:periods, i] * predictions[name]
+            combined = values.tolist()
+        else:
+            combined = [predictions[name][i] for i, name in enumerate(state.path[:periods])]
+        return pd.DataFrame({"timestamp": timestamps, "predicted_traffic_volume": combined})
