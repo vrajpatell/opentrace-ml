@@ -141,7 +141,7 @@ class DirectTrafficForecaster:
             table = self._covariates
             if str(getattr(table.index, "tz", None)) != str(targets.tz):
                 raise ValueError("Covariate timestamps must use the traffic timezone")
-            missing = targets.difference(table.index)
+            missing = targets[~targets.isin(table.index)]
             if len(missing):
                 raise ValueError(f"Covariates do not cover target timestamp {missing[0]}")
             features.extend(table.loc[targets].to_numpy().ravel().tolist())
