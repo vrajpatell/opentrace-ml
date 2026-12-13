@@ -22,6 +22,7 @@ assert sys.prefix != sys.base_prefix, "Consumer must run in a virtual environmen
 assert Path(m.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()), m.__file__
 assert importlib.metadata.version("opentrace-ml") == sys.argv[1]
 assert m.__version__ == sys.argv[1]
+assert Path(m.__file__).with_name("py.typed").is_file(), "Missing PEP 561 marker"
 assert all(hasattr(m, name) for name in m.__all__)
 frame = pd.DataFrame({
     "date_time": pd.date_range("2026-01-01", periods=48, freq="h", tz="UTC"),

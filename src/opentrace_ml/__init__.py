@@ -1,5 +1,7 @@
 """OpenTrace ML public API."""
 
+from importlib.metadata import PackageNotFoundError, version
+
 from .aggregation import AggregateRoadCandidate, aggregate_unmatched_traces
 from .baselines import SeasonalNaiveForecaster
 from .detectors import RTMDetDetector
@@ -92,4 +94,7 @@ __all__ = [
     "score_route",
 ]
 
-__version__ = "0.2.0a1"
+try:
+    __version__ = version("opentrace-ml")
+except PackageNotFoundError:  # Uninstalled source checkout on PYTHONPATH.
+    __version__ = "0+unknown"

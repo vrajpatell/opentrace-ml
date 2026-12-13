@@ -5,6 +5,11 @@ The Python version is `0.2.0a1`; the corresponding Go version is
 production-ready. Keep the one-station evaluation, neural convergence warnings,
 and all four ensemble losses visible in the README and release notes.
 
+Set the Python version in `pyproject.toml` and update the citation and changelog
+for that version. CI checks the citation against the installed package metadata.
+The release workflow requires an exact `v<version>` tag and uses that tag for
+both the local distribution checks and the PyPI install check.
+
 ## Validate distributions
 
 Start from a clean checkout with passing CI. Build into an empty output directory:
@@ -53,7 +58,8 @@ python scripts/verify_distribution.py --requirement opentrace-ml==0.2.0a1 \
 
 ## Go publication
 
-After Go CI passes, tag the same reviewed commit with `go/v0.2.0-alpha.1`.
+The Go alpha is already tagged `go/v0.2.0-alpha.1`. For future releases, tag
+the reviewed commit with a new `go/v<version>` after Go CI passes.
 The directory prefix is mandatory because `go/go.mod` defines a nested module.
 Publish a GitHub prerelease for that tag if release notes are desired; Go package
 distribution itself uses the Git tag and module proxy, without a separate upload.

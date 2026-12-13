@@ -30,7 +30,7 @@ baseline; fixed-offset neural inference is available in Go. No pretrained weight
 - [x] Add native trace, GPS, GPX, GeoJSON, route, map-match, and metric APIs.
 - [x] Guarantee linear ordered-batch geolocation and logarithmic indexed lookup.
 - [x] Add race, fuzz-seed, conformance, and allocation benchmarks to CI.
-- [ ] Publish the Go module after API review and a tagged pre-release.
+- [x] Tag the Go module alpha [`go/v0.2.0-alpha.1`](https://github.com/vrajpatell/opentrace-ml/tree/go/v0.2.0-alpha.1).
 - [ ] Add benchmark regression reporting with `benchstat`.
 - [x] Define an open serialized format for Go traffic-forecast inference.
 
