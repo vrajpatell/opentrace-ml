@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+Correctness fixes after PR #29:
+
+- Reject unsupported privacy noise parameters before processing trips.
+- Align conformal intervals with the fitted time grid and validate coverage.
+- Resolve tied detection scores independently of ground truth and retain
+  dataset-relative frame IDs across splits.
+- Correct date-line centroids, road indexing and projection. Avoid quadratic
+  list insertion during HMM smoothing.
+- Preserve fitted ensemble weight order and normalize small positive losses
+  without reciprocal overflow.
+- Accept pandas holiday indexes and reject missing or numeric sensor times.
+- Count holidays in the benchmark window and report interval metrics by lead.
+
 Release hardening:
 
 - Replace pandas `dayofweek` (deprecated in pandas 3) with `day_of_week`; tests

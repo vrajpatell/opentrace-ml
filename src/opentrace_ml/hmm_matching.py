@@ -22,6 +22,8 @@ from .models import GeoPoint
 from .trace import PreparedTrace
 
 _GRID_DEGREES = 0.002
+_GRID_COLUMNS = round(360 / _GRID_DEGREES)
+_MAX_SEGMENT_CELLS = 4096
 
 
 def _validate_coordinate(latitude: float, longitude: float) -> None:
@@ -75,17 +77,17 @@ def _project(latitude: float, longitude: float, edge: RoadEdge) -> _Candidate:
     """Closest point on an edge using a local equirectangular projection."""
     scale = math.cos(math.radians(latitude))
 
-    def xy(point: tuple[float, float]) -> tuple[float, float]:
-        return (
-            math.radians(point[1] - longitude) * scale * _EARTH_RADIUS_M,
-            math.radians(point[0] - latitude) * _EARTH_RADIUS_M,
-        )
-
     best: tuple[float, float, int, float] | None = None
     travelled = 0.0
     for index, (start, end) in enumerate(pairwise(edge.coordinates)):
-        (x1, y1), (x2, y2) = xy(start), xy(end)
-        dx, dy = x2 - x1, y2 - y1
+        # Place the whole segment in the copy of the world nearest the query.
+        # Wrapping endpoints independently can create a spurious long segment.
+        span = math.remainder(end[1] - start[1], 360)
+        center = math.remainder(start[1] + span / 2 - longitude, 360)
+        x1 = math.radians(center - span / 2) * scale * _EARTH_RADIUS_M
+        y1 = math.radians(start[0] - latitude) * _EARTH_RADIUS_M
+        dx = math.radians(span) * scale * _EARTH_RADIUS_M
+        dy = math.radians(end[0] - start[0]) * _EARTH_RADIUS_M
         length_sq = dx * dx + dy * dy
         t = 0.0 if length_sq == 0 else max(0.0, min(1.0, -(x1 * dx + y1 * dy) / length_sq))
         px, py = x1 + t * dx, y1 + t * dy
@@ -104,7 +106,7 @@ def _project(latitude: float, longitude: float, edge: RoadEdge) -> _Candidate:
         offset,
         distance,
         start[0] + t * (end[0] - start[0]),
-        start[1] + t * (end[1] - start[1]),
+        math.remainder(start[1] + t * math.remainder(end[1] - start[1], 360), 360),
     )
 
 
@@ -134,18 +136,26 @@ class RoadNetwork:
         self.edges: tuple[RoadEdge, ...] = tuple(collected)
         self._outgoing: dict[str, list[RoadEdge]] = defaultdict(list)
         self._grid: dict[tuple[int, int], list[RoadEdge]] = defaultdict(list)
+        self._large_edges: list[RoadEdge] = []
         for edge in self.edges:
             self._outgoing[edge.start_node].append(edge)
-            lats = [lat for lat, _ in edge.coordinates]
-            lons = [lon for _, lon in edge.coordinates]
-            for row in range(
-                math.floor(min(lats) / _GRID_DEGREES), math.floor(max(lats) / _GRID_DEGREES) + 1
-            ):
-                for column in range(
-                    math.floor(min(lons) / _GRID_DEGREES),
-                    math.floor(max(lons) / _GRID_DEGREES) + 1,
-                ):
-                    self._grid[(row, column)].append(edge)
+            # Bound each segment separately along its shorter longitude arc.
+            cells: set[tuple[int, int]] = set()
+            for start, end in pairwise(edge.coordinates):
+                west, east = sorted((start[1], start[1] + math.remainder(end[1] - start[1], 360)))
+                south, north = sorted((start[0], end[0]))
+                rows = range(
+                    math.floor(south / _GRID_DEGREES), math.floor(north / _GRID_DEGREES) + 1
+                )
+                cols = range(math.floor(west / _GRID_DEGREES), math.floor(east / _GRID_DEGREES) + 1)
+                if len(rows) * len(cols) > _MAX_SEGMENT_CELLS:
+                    # Do not allocate a huge bounding box for sparse long segments.
+                    self._large_edges.append(edge)
+                    break
+                cells.update((r, c % _GRID_COLUMNS) for r in rows for c in cols)
+            else:
+                for cell in cells:
+                    self._grid[cell].append(edge)
 
     @classmethod
     def from_osmnx(cls, graph: object) -> RoadNetwork:
@@ -170,21 +180,27 @@ class RoadNetwork:
 
     def candidates(self, point: GeoPoint, radius_m: float, limit: int) -> list[_Candidate]:
         """Closest projection on each edge within ``radius_m``, nearest first."""
-        lat_cells = radius_m / 111_320.0 / _GRID_DEGREES
-        lon_cells = lat_cells / max(math.cos(math.radians(point.latitude)), 1e-6)
+        lat_cells = math.degrees(radius_m / _EARTH_RADIUS_M) / _GRID_DEGREES
+        rows = math.ceil(lat_cells)
+        cols = math.ceil(lat_cells / math.cos(math.radians(point.latitude)))
         row = math.floor(point.latitude / _GRID_DEGREES)
         column = math.floor(point.longitude / _GRID_DEGREES)
-        seen: set[str] = set()
-        found: list[_Candidate] = []
-        for r in range(row - math.ceil(lat_cells), row + math.ceil(lat_cells) + 1):
-            for c in range(column - math.ceil(lon_cells), column + math.ceil(lon_cells) + 1):
-                for edge in self._grid.get((r, c), ()):
-                    if edge.edge_id in seen:
-                        continue
-                    seen.add(edge.edge_id)
-                    candidate = _project(point.latitude, point.longitude, edge)
-                    if candidate.distance_m <= radius_m:
-                        found.append(candidate)
+        # At the poles a small metric radius may cover every longitude.
+        nearby: Iterable[RoadEdge]
+        if (2 * rows + 1) * (2 * cols + 1) >= len(self._grid):
+            nearby = self.edges
+        else:
+            unique = {edge.edge_id: edge for edge in self._large_edges}
+            for r in range(row - rows, row + rows + 1):
+                for c in range(column - cols, column + cols + 1):
+                    for edge in self._grid.get((r, c % _GRID_COLUMNS), ()):
+                        unique[edge.edge_id] = edge
+            nearby = unique.values()
+        found = []
+        for edge in nearby:
+            candidate = _project(point.latitude, point.longitude, edge)
+            if candidate.distance_m <= radius_m:
+                found.append(candidate)
         found.sort(key=lambda item: (item.distance_m, item.edge.edge_id))
         return found[:limit]
 
@@ -340,9 +356,8 @@ class HMMMapMatcher:
             )
         backward = [[0.0] * len(layers[-1])]
         for i in range(count - 2, -1, -1):
-            following = backward[0]
-            backward.insert(
-                0,
+            following = backward[-1]
+            backward.append(
                 [
                     _logsumexp(
                         [
@@ -353,6 +368,7 @@ class HMMMapMatcher:
                     for k in range(len(layers[i]))
                 ],
             )
+        backward.reverse()
         decoded = []
         for i, choice in enumerate(path):
             joint = [f + b for f, b in zip(forward[i], backward[i])]

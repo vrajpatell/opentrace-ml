@@ -358,7 +358,10 @@ def _match_label(
         frames.setdefault(item.frame_id, ([], []))[1].append(item)
     scores: list[float] = []
     hits: list[np.ndarray] = []
-    for truths, guesses in frames.values():
+    # Like COCO, break score ties by image ID, then stable detection order.
+    # Building the order from ground truth would favor positive images.
+    for frame_id in sorted(frames, key=lambda key: (key is not None, key or "")):
+        truths, guesses = frames[frame_id]
         ranked = sorted(range(len(guesses)), key=lambda i: -guesses[i].confidence)
         guesses = [guesses[i] for i in ranked]
         overlap = np.asarray(
@@ -416,7 +419,7 @@ def precision_recall_curve(
     label: str,
     iou_threshold: float = 0.5,
 ) -> pd.DataFrame:
-    """Return precision and recall after each prediction of one label, by confidence.
+    """Return precision and recall at each distinct confidence for one label.
 
     Columns are ``confidence``, ``precision``, and ``recall``. Each row describes
     the operating point that keeps every prediction at or above that confidence.
@@ -429,7 +432,8 @@ def precision_recall_curve(
     if not truths:
         raise ValueError(f"No ground-truth boxes have label {label!r}")
     precision, recall = _curve(hits[0], len(truths))
-    return pd.DataFrame({"confidence": scores, "precision": precision, "recall": recall})
+    curve = pd.DataFrame({"confidence": scores, "precision": precision, "recall": recall})
+    return curve.drop_duplicates("confidence", keep="last").reset_index(drop=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -488,7 +492,9 @@ def average_precision(
     """Compute COCO-style 101-point interpolated AP per label and IoU threshold.
 
     The defaults reproduce COCO's AP@[.5:.95] for the "all areas" range without a
-    per-image detection limit. ``report.map_at(0.5)`` gives mAP@0.5 (PASCAL-style
+    per-image detection limit. Equal scores use lexicographic frame ID order
+    (None first), then input order within a frame. Zero-pad numeric frame IDs
+    for parity with numeric sorting. ``report.map_at(0.5)`` gives mAP@0.5 (PASCAL-style
     threshold, COCO interpolation), comparable with RDD2022 papers that report
     COCO metrics.
     """
