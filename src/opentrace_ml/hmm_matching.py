@@ -15,12 +15,12 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 
+from .geo import EARTH_RADIUS_M as _EARTH_RADIUS_M
 from .geo import haversine_distance_m
 from .map_matching import CallableMapMatcher, MapMatchResult, RawMapMatch
 from .models import GeoPoint
 from .trace import PreparedTrace
 
-_EARTH_RADIUS_M = 6_371_008.8
 _GRID_DEGREES = 0.002
 
 

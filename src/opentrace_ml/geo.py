@@ -8,6 +8,9 @@ from itertools import pairwise
 
 from .models import Detection, GeoDetection, GeoPoint
 
+#: Mean earth radius (IUGG) used by every distance in the package.
+EARTH_RADIUS_M = 6_371_008.8
+
 
 def interpolate_position(points: Sequence[GeoPoint], timestamp_seconds: float) -> GeoPoint:
     """Linearly interpolate a position at ``timestamp_seconds``.
@@ -65,7 +68,7 @@ def geolocate_detections(
 def haversine_distance_m(left: GeoPoint, right: GeoPoint) -> float:
     """Return great-circle distance between two GPS points in metres."""
 
-    radius_m = 6_371_008.8
+    radius_m = EARTH_RADIUS_M
     lat1, lat2 = math.radians(left.latitude), math.radians(right.latitude)
     dlat = lat2 - lat1
     dlon = math.radians(right.longitude - left.longitude)

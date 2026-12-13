@@ -14,12 +14,13 @@ import hashlib
 import json
 import sys
 from collections import Counter
-from collections.abc import Sequence
-from pathlib import Path
+from collections.abc import Collection, Sequence
+from dataclasses import replace
+from pathlib import Path, PurePosixPath
 
 from .evaluation import average_precision, per_class_detection_metrics
 from .models import BoundingBox, Detection
-from .vision import parse_pascal_voc
+from .vision import read_pascal_voc
 
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp"}
 
@@ -66,11 +67,39 @@ def split_annotations(
     }
 
 
-def load_ground_truth(paths: Sequence[Path]) -> list[Detection]:
+def frame_key(frame_id: str) -> str:
+    """Return the key that joins annotations to predictions for one image.
+
+    ``predict-detections`` writes the image file name (``Japan_000042.jpg``);
+    RDD2022 annotations name the same file in ``<filename>``, and annotations
+    without that element fall back to their stem (``Japan_000042``). Dropping
+    any directory and a known image extension makes all three agree.
+    """
+
+    path = PurePosixPath(frame_id.replace("\\", "/"))
+    return path.stem if path.suffix.lower() in IMAGE_SUFFIXES else path.name
+
+
+def _keyed(item: Detection) -> Detection:
+    if item.frame_id is None:
+        return item
+    return replace(item, frame_id=frame_key(item.frame_id))
+
+
+def load_ground_truth(paths: Sequence[Path]) -> tuple[list[Detection], frozenset[str]]:
+    """Read annotations; return their boxes and the key of every selected image.
+
+    The frame set includes annotations with no objects, so predictions on
+    negative images are scored as false positives instead of being dropped.
+    """
+
     detections: list[Detection] = []
+    frames: set[str] = set()
     for path in paths:
-        detections.extend(parse_pascal_voc(path))
-    return detections
+        frame_id, boxes = read_pascal_voc(path)
+        frames.add(frame_key(frame_id))
+        detections.extend(_keyed(item) for item in boxes)
+    return detections, frozenset(frames)
 
 
 def load_predictions(path: Path) -> list[Detection]:
@@ -102,14 +131,30 @@ def evaluation_report(
     *,
     iou_threshold: float,
     confidence_threshold: float,
+    frames: Collection[str] | None = None,
 ) -> dict[str, object]:
-    frames = {item.frame_id for item in ground_truth}
-    unknown = sorted({str(item.frame_id) for item in predictions if item.frame_id not in frames})
+    """Score predictions on the selected frames; ignore and count the rest.
+
+    ``frames`` lists every selected image, including those with no ground-truth
+    boxes; by default it is the frames that have at least one box. Frame IDs
+    are compared with :func:`frame_key`.
+    """
+
+    ground_truth = [_keyed(item) for item in ground_truth]
+    selected = (
+        {item.frame_id for item in ground_truth}
+        if frames is None
+        else {frame_key(frame) for frame in frames}
+    )
+    keyed = [_keyed(item) for item in predictions]
+    predictions = [item for item in keyed if item.frame_id in selected]
+    unknown = {item.frame_id for item in keyed if item.frame_id not in selected}
     return {
         "ground_truth_boxes": len(ground_truth),
         "predicted_boxes": len(predictions),
-        "frames": len(frames),
+        "frames": len(selected),
         "predictions_for_unknown_frames": len(unknown),
+        "ignored_predicted_boxes": len(keyed) - len(predictions),
         "operating_point": {
             "iou_threshold": iou_threshold,
             "confidence_threshold": confidence_threshold,
@@ -147,15 +192,14 @@ def _evaluate_command(args: argparse.Namespace) -> None:
         paths = sorted(args.annotations.rglob("*.xml"))
     if not paths:
         raise SystemExit("No annotation files selected")
-    ground_truth = load_ground_truth(paths)
-    frames = {item.frame_id for item in ground_truth} | {path.stem for path in paths}
-    predictions = [p for p in load_predictions(args.predictions) if p.frame_id in frames]
+    ground_truth, frames = load_ground_truth(paths)
     _write(
         evaluation_report(
             ground_truth,
-            predictions,
+            load_predictions(args.predictions),
             iou_threshold=args.iou,
             confidence_threshold=args.confidence,
+            frames=frames,
         ),
         args.output,
     )

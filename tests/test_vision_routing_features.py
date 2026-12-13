@@ -110,6 +110,114 @@ def test_repeated_frames_of_one_pothole_become_one_hazard():
         cluster_detections(sightings, radius_m=0)
 
 
+def _brute_force_clusters(items, radius_m, max_gap_seconds=None):
+    """Reference single-linkage clustering that compares every same-label pair."""
+    from opentrace_ml.geo import haversine_distance_m
+
+    parent = list(range(len(items)))
+
+    def find(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+
+    for i, left in enumerate(items):
+        for j in range(i + 1, len(items)):
+            right = items[j]
+            if left.detection.label != right.detection.label:
+                continue
+            gap = abs(left.detection.timestamp_seconds - right.detection.timestamp_seconds)
+            if max_gap_seconds is not None and gap > max_gap_seconds:
+                continue
+            if haversine_distance_m(
+                GeoPoint(left.latitude, left.longitude, 0.0),
+                GeoPoint(right.latitude, right.longitude, 0.0),
+            ) <= radius_m:
+                parent[find(i)] = find(j)
+    groups = {}
+    for i, item in enumerate(items):
+        groups.setdefault(find(i), []).append(item.detection.frame_id)
+    return sorted(sorted(group) for group in groups.values())
+
+
+def _cluster_frames(hazards_input, **kwargs):
+    # Recover membership by clustering with unique frame IDs and matching counts.
+    from opentrace_ml import hazards as hazards_module
+
+    found = []
+    original = hazards_module._summarize
+
+    def capture(label, members):
+        found.append(sorted(item.detection.frame_id for item in members))
+        return original(label, members)
+
+    hazards_module._summarize = capture
+    try:
+        cluster_detections(hazards_input, **kwargs)
+    finally:
+        hazards_module._summarize = original
+    return sorted(found)
+
+
+@pytest.mark.parametrize(
+    ("lat", "lon", "spread"),
+    [
+        (22.3, 73.18, 0.0004),  # city block
+        (0.0, 179.9998, 0.0004),  # straddles the antimeridian
+        (69.6, 18.9, 0.0004),  # high latitude, wide longitude windows
+        (89.99995, 0.0, 180.0),  # at the pole the grid falls back to latitude bands
+    ],
+)
+@pytest.mark.parametrize("max_gap_seconds", [None, 3.0])
+def test_grid_clustering_matches_all_pairs_reference(lat, lon, spread, max_gap_seconds):
+    rng = np.random.default_rng(11)
+    items = []
+    for i in range(300):
+        item_lon = (lon + rng.uniform(-spread, spread) + 180) % 360 - 180
+        item_lat = min(90.0, lat + rng.uniform(-0.0004, 0.0004))
+        label = "D40" if i % 3 else "D00"
+        items.append(geo(label, item_lat, item_lon, frame=f"f{i}", t=float(rng.integers(0, 30))))
+    expected = _brute_force_clusters(items, 6.0, max_gap_seconds)
+    assert len(expected) < len(items)  # the data really has clusters to find
+    assert _cluster_frames(items, radius_m=6.0, max_gap_seconds=max_gap_seconds) == expected
+
+
+def test_detections_exactly_radius_apart_north_south_join():
+    # A 1-degree latitude step is R * pi / 180 metres under the haversine radius.
+    from opentrace_ml.geo import EARTH_RADIUS_M
+
+    step = 5.0 / (EARTH_RADIUS_M * math.pi / 180) * (1 - 1e-12)
+    hazards = cluster_detections(
+        [geo("D40", 10.0, 20.0, frame="a", t=0), geo("D40", 10.0 + step, 20.0, frame="b", t=1)],
+        radius_m=5.0,
+    )
+    assert [hazard.detections for hazard in hazards] == [2]
+
+
+def test_east_west_road_clustering_is_not_quadratic(monkeypatch):
+    from opentrace_ml import hazards as hazards_module
+
+    calls = 0
+    original = hazards_module.haversine_distance_m
+
+    def counting(left, right):
+        nonlocal calls
+        calls += 1
+        return original(left, right)
+
+    monkeypatch.setattr(hazards_module, "haversine_distance_m", counting)
+    # 5,000 detections 20 m apart along one parallel: no two are neighbors.
+    meters_per_degree_lon = 111_195 * math.cos(math.radians(40.0))
+    items = [
+        geo("D40", 40.0, -74.0 + i * 20 / meters_per_degree_lon, frame=f"f{i}", t=float(i))
+        for i in range(5_000)
+    ]
+    hazards = cluster_detections(items, radius_m=8.0)
+    assert len(hazards) == 5_000
+    # The old latitude-only window compared all 12,497,500 pairs.
+    assert calls < 3 * len(items)
+
+
 # --- HMM map matching ----------------------------------------------------------------
 
 
@@ -305,11 +413,63 @@ def test_rdd_split_is_stable_and_cli_evaluates_predictions(tmp_path, capsys):
     assert report["ground_truth_boxes"] == len(validation)
     assert report["average_precision"]["map50"] == 1.0
     assert report["operating_point"]["per_label"]["D40"]["recall"] == 1.0
+    # Predictions for training images are ignored and counted, not scored.
+    train_prediction = {"frame_id": Path(first["train"][0]).stem + ".jpg", "label": "D40",
+                        "confidence": 0.9, "bbox": [0, 0, 10, 10]}
+    predictions_path.write_text(json.dumps([*predictions, train_prediction]))
+    cli_main(["evaluate-detections", "--annotations", str(root), "--predictions",
+              str(predictions_path), "--split", str(split_path)])
+    report = json.loads(capsys.readouterr().out)
+    assert report["average_precision"]["map50"] == 1.0
+    assert report["predictions_for_unknown_frames"] == 1
+    assert report["ignored_predicted_boxes"] == 1
     bad = tmp_path / "bad.json"
     bad.write_text('{"not": "a list"}')
     with pytest.raises(SystemExit) as exit_info:
         cli_main(["evaluate-detections", "--annotations", str(root), "--predictions", str(bad)])
     assert exit_info.value.code == 2
+
+
+@pytest.mark.parametrize("filename_element", [True, False])
+def test_predictions_on_negative_images_count_as_false_positives(
+    tmp_path, capsys, filename_element
+):
+    root = tmp_path / "annotations"
+    root.mkdir()
+    (root / "positive.xml").write_text(
+        (FIXTURES / "rdd_sample.xml").read_text().replace("India_000001.jpg", "positive.jpg")
+    )
+    # An image with no road damage: no <object> elements, optionally no <filename>.
+    filename = "<filename>negative.jpg</filename>" if filename_element else ""
+    (root / "negative.xml").write_text(f"<annotation>{filename}</annotation>")
+    hit = {"label": "D40", "confidence": 0.9, "bbox": [100, 200, 250, 360]}
+    predictions_path = tmp_path / "predictions.json"
+    # predict-detections writes image.name, extension included.
+    predictions_path.write_text(json.dumps([
+        {**hit, "frame_id": "positive.jpg"},
+        {**hit, "frame_id": "negative.jpg", "confidence": 0.95},
+    ]))
+    cli_main(["evaluate-detections", "--annotations", str(root), "--predictions",
+              str(predictions_path), "--confidence", "0.5"])
+    report = json.loads(capsys.readouterr().out)
+    assert report["frames"] == 2
+    assert report["predicted_boxes"] == 2
+    assert report["ignored_predicted_boxes"] == 0
+    d40 = report["operating_point"]["per_label"]["D40"]
+    assert d40["precision"] == pytest.approx(0.5)
+    assert d40["recall"] == 1.0
+    # The false positive outranks the true positive, so AP@0.5 drops to 0.5.
+    assert report["average_precision"]["map50"] == pytest.approx(0.5, abs=0.01)
+
+
+def test_frame_key_joins_annotation_and_prediction_names():
+    from opentrace_ml.cli import frame_key
+    from opentrace_ml.vision import read_pascal_voc
+
+    assert frame_key("Japan_000042.jpg") == frame_key("Japan_000042") == "Japan_000042"
+    assert frame_key("images/Japan_000042.JPG") == "Japan_000042"
+    assert frame_key("trip.000123") == "trip.000123"  # not an image suffix
+    assert read_pascal_voc(FIXTURES / "rdd_sample.xml")[0] == "India_000001.jpg"
 
 
 @pytest.mark.parametrize("suffix", ["gpx", "xml"])

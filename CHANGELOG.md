@@ -32,12 +32,16 @@ Machine learning:
   `datasets.wide_sensor_frames` for multi-station (e.g. METR-LA) evaluation.
 - COCO-style `average_precision` and `precision_recall_curve`, verified against
   pycocotools.
-- `cluster_detections`, `hazard_route_counts`, and `hazards_to_geojson`.
+- `cluster_detections`, `hazard_route_counts`, and `hazards_to_geojson`. A spatial
+  grid keeps clustering near-linear along roads in any direction.
 - `HMMMapMatcher`, `RoadNetwork`, and `RoadEdge` (Newson–Krumm HMM matching).
 - `RouteScoreWeights`, `fit_route_weights`, and Go `ScoreRouteWithWeights`.
 - `private_aggregate_unmatched_traces` and `dp_release_threshold`
   ((ε, δ)-differential privacy per trip pseudonym).
 - `opentrace-ml` CLI: `rdd2022-split`, `predict-detections`, `evaluate-detections`.
+  Predictions on images with no ground-truth boxes count as false positives.
+- `vision.read_pascal_voc`, which also returns the image ID of annotations with no
+  objects.
 
 No exported model format changed. Direct models, blended ensembles, and
 conformal intervals have no Go export yet.

@@ -7,10 +7,9 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 
-from .geo import haversine_distance_m
+from .geo import EARTH_RADIUS_M, haversine_distance_m
 from .models import GeoDetection, GeoPoint
 
-_METERS_PER_DEGREE_LAT = 111_320.0
 DEFAULT_POTHOLE_LABELS: tuple[str, ...] = ("D40", "pothole")
 
 
@@ -66,7 +65,9 @@ def cluster_detections(
     time, which is meaningful only for detections from one trip (timestamps are
     trip-relative). Hazards with fewer than ``min_detections`` members (for
     example, one-frame false positives) are dropped. Output is sorted by label,
-    then first sighting. Runs in O(n log n + n k) for k neighbors per radius.
+    then first sighting. A spatial grid limits comparisons to nearby cells, so
+    runtime is O(n log n + n k) for k detections near each one, along any road
+    direction.
     """
 
     if isinstance(radius_m, bool) or not math.isfinite(radius_m) or radius_m <= 0:
@@ -84,29 +85,25 @@ def cluster_detections(
     for item in detections:
         by_label[item.detection.label].append(item)
 
-    lat_window = radius_m / _METERS_PER_DEGREE_LAT
     hazards: list[RoadHazard] = []
     for label, items in by_label.items():
-        items.sort(key=lambda item: item.latitude)
+        items.sort(key=lambda item: (item.latitude, item.longitude))
         sets = _DisjointSet(len(items))
-        for i, left in enumerate(items):
-            left_point = GeoPoint(left.latitude, left.longitude, 0.0)
-            for j in range(i + 1, len(items)):
-                right = items[j]
-                if right.latitude - left.latitude > lat_window:
-                    break
-                if max_gap_seconds is not None and (
-                    abs(right.detection.timestamp_seconds - left.detection.timestamp_seconds)
-                    > max_gap_seconds
-                ):
-                    continue
-                if (
-                    haversine_distance_m(
-                        left_point, GeoPoint(right.latitude, right.longitude, 0.0)
-                    )
-                    <= radius_m
-                ):
-                    sets.union(i, j)
+        for i, j in _candidate_pairs(items, radius_m):
+            left, right = items[i], items[j]
+            if max_gap_seconds is not None and (
+                abs(right.detection.timestamp_seconds - left.detection.timestamp_seconds)
+                > max_gap_seconds
+            ):
+                continue
+            if (
+                haversine_distance_m(
+                    GeoPoint(left.latitude, left.longitude, 0.0),
+                    GeoPoint(right.latitude, right.longitude, 0.0),
+                )
+                <= radius_m
+            ):
+                sets.union(i, j)
         groups: dict[int, list[GeoDetection]] = defaultdict(list)
         for index, item in enumerate(items):
             groups[sets.find(index)].append(item)
@@ -115,6 +112,55 @@ def cluster_detections(
                 hazards.append(_summarize(label, members))
     hazards.sort(key=lambda hazard: (hazard.label, hazard.first_seen_seconds, hazard.latitude))
     return tuple(hazards)
+
+
+def _candidate_pairs(
+    items: Sequence[GeoDetection], radius_m: float
+) -> Iterable[tuple[int, int]]:
+    """Yield each index pair ``i < j`` that could lie within ``radius_m``, once.
+
+    Points go into a latitude/longitude grid whose cells are at least as large
+    as the largest coordinate difference two points within ``radius_m`` can
+    have, so every true neighbor is in the same or an adjacent cell. The bounds
+    come from the haversine formula itself (same earth radius), so the grid
+    never drops a pair that :func:`haversine_distance_m` would accept:
+
+    * ``|dlat| <= radius_m / R`` (in radians);
+    * ``sin(|dlon| / 2) <= sin(radius_m / 2R) / cos(max |lat|)``.
+
+    Columns wrap at the antimeridian. Near the poles the longitude bound stops
+    being useful and the grid degrades to latitude bands, which is still exact.
+    """
+
+    # The small margin keeps pairs at exactly radius_m safe from float rounding.
+    lat_window = math.degrees(radius_m / EARTH_RADIUS_M) * (1 + 1e-9)
+    max_abs_lat = min(90.0, max(abs(item.latitude) for item in items))
+    min_cos = math.cos(math.radians(max_abs_lat))
+    ratio = math.sin(radius_m / (2 * EARTH_RADIUS_M)) / min_cos if min_cos > 0 else math.inf
+    lon_window = math.degrees(2 * math.asin(ratio)) * (1 + 1e-9) if ratio < 1 else 360.0
+    # Whole number of equal columns around the globe, each at least lon_window wide,
+    # so neighbors across the antimeridian are always one column apart.
+    columns = max(1, math.floor(360.0 / lon_window))
+    column_width = 360.0 / columns
+
+    grid: dict[tuple[int, int], list[int]] = defaultdict(list)
+    for index, item in enumerate(items):
+        row = math.floor(item.latitude / lat_window)
+        column = math.floor((item.longitude + 180.0) / column_width) % columns
+        grid[(row, column)].append(index)
+
+    for (row, column), members in grid.items():
+        neighbor_columns = {(column + offset) % columns for offset in (-1, 0, 1)}
+        for neighbor_row in (row - 1, row, row + 1):
+            for neighbor_column in neighbor_columns:
+                others = grid.get((neighbor_row, neighbor_column))
+                if not others:
+                    continue
+                # Each unordered cell pair is visited from both sides; i < j keeps one.
+                for i in members:
+                    for j in others:
+                        if i < j:
+                            yield i, j
 
 
 def _summarize(label: str, members: list[GeoDetection]) -> RoadHazard:
