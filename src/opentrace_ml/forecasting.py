@@ -64,7 +64,7 @@ class OnlineTrafficForecaster:
             raise RuntimeError(f"Need {self.lags} observations before forecasting")
 
         hour = timestamp.hour + timestamp.minute / 60.0
-        weekday = timestamp.dayofweek
+        weekday = timestamp.day_of_week
         calendar = [
             math.sin(2 * math.pi * hour / 24),
             math.cos(2 * math.pi * hour / 24),

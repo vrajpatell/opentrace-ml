@@ -64,7 +64,7 @@ class NeuralTrafficForecaster:
     @staticmethod
     def _features(timestamp: pd.Timestamp, history: list[float]) -> list[float]:
         hour = timestamp.hour + timestamp.minute / 60 + timestamp.second / 3600
-        weekday = timestamp.dayofweek
+        weekday = timestamp.day_of_week
         return history + [
             math.sin(2 * math.pi * hour / 24),
             math.cos(2 * math.pi * hour / 24),

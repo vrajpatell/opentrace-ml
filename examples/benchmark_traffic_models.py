@@ -39,7 +39,7 @@ def synthetic_traffic(samples: int, seed: int) -> pd.DataFrame:
 
     timestamps = pd.date_range("2024-01-01", periods=samples, freq="h")
     hours = timestamps.hour.to_numpy()
-    weekday_scale = np.where(timestamps.dayofweek.to_numpy() < 5, 1.0, 0.7)
+    weekday_scale = np.where(timestamps.day_of_week.to_numpy() < 5, 1.0, 0.7)
     commute = 900 * np.exp(-((hours - 8) / 2) ** 2) + 1100 * np.exp(-((hours - 17) / 3) ** 2)
     noise = np.random.default_rng(seed).normal(0, 25, samples)
     values = np.maximum(0, 300 + weekday_scale * commute + noise)

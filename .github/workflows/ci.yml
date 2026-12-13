@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.10", "3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
 
     steps:
       - uses: actions/checkout@v4
@@ -34,7 +34,7 @@ jobs:
       - name: Test
         env:
           OPENTRACE_TEST_GO: ${{ matrix.python-version == '3.12' && '1' || '0' }}
-        run: pytest
+        run: pytest -W error::DeprecationWarning:opentrace_ml
 
   go:
     name: Go ${{ matrix.go-version }}
@@ -92,7 +92,10 @@ jobs:
       - run: python -m build
       - run: python -m twine check dist/*
       - name: Verify isolated wheel and source installs
-        run: python scripts/verify_distribution.py --dist-dir dist --version 0.2.0a1
+        run: |
+          version=$(python -c 'from importlib.metadata import version; print(version("opentrace-ml"))')
+          grep -Fx "version: $version" CITATION.cff
+          python scripts/verify_distribution.py --dist-dir dist --version "$version"
 
   offline-geo:
     runs-on: ubuntu-latest

@@ -34,7 +34,7 @@ web application, third-party dataset, or production map-matcher integration.
 These are staged in the [roadmap](docs/ROADMAP.md).
 
 
-## Release 0.2.0a1
+## Python alpha 0.2.0a1
 
 This alpha includes stricter input validation, repaired online updates,
 trace gap segmentation, reviewed aggregate export gates, and data-only neural
@@ -62,14 +62,14 @@ review; OpenTrace never treats one unmatched trace as a missing road.
 
 ## Install
 
-OpenTrace ML supports Python 3.10, 3.11, and 3.12.
-
-For the published Python alpha, select the prerelease explicitly:
+OpenTrace ML supports Python 3.10 through 3.13. The Python alpha is awaiting
+publication on PyPI. With Git installed, install the current `main` branch
+directly from GitHub:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install 'opentrace-ml==0.2.0a1'
+python -m pip install 'git+https://github.com/vrajpatell/opentrace-ml.git@main'
 ```
 
 On Windows PowerShell, use `.venv\Scripts\Activate.ps1` to activate the environment.
@@ -179,7 +179,9 @@ The JSON report includes aggregate and lead-time errors, training warnings,
 data-window selection, seed, and dependency versions. Forecast evaluation
 rejects duplicate timestamps and gaps; the hourly window helper collapses only
 agreeing duplicate readings and never fills gaps. Neural forecasts are
-experimental point estimates, with no calibrated uncertainty or Go export yet.
+experimental point estimates without calibrated uncertainty. For native Go
+inference, [export a fitted neural model](docs/PORTABLE_NEURAL.md) trained
+on UTC or fixed-offset timestamps.
 See the [neural forecasting guide](docs/NEURAL_FORECASTING.md) for the evaluation
 protocol, compatibility changes, and contribution ideas.
 
