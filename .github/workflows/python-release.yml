@@ -31,7 +31,8 @@ jobs:
           version = subprocess.check_output(
               [sys.executable, 'scripts/project_version.py'], text=True
           ).strip()
-          assert os.environ['GITHUB_REF'] == f'refs/tags/v{version}', 'Run on the version tag'
+          if os.environ['GITHUB_REF'] != f'refs/tags/v{version}':
+              raise SystemExit(f'Run on the version tag v{version}')
           PY
       - run: python -m pip install build twine
       - run: python -m build

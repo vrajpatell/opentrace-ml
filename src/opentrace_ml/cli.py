@@ -68,16 +68,17 @@ def split_annotations(
 
 
 def frame_key(frame_id: str) -> str:
-    """Return the key that joins annotations to predictions for one image.
+    """Normalize the image suffix and separators without losing dataset identity.
 
-    ``predict-detections`` writes the image file name (``Japan_000042.jpg``);
-    RDD2022 annotations name the same file in ``<filename>``, and annotations
-    without that element fall back to their stem (``Japan_000042``). Dropping
-    any directory and a known image extension makes all three agree.
+    RDD2022 stores corresponding files under images/ and annotations/xmls/.
+    Preserve their common parent, including any country, trip or split directory.
     """
-
     path = PurePosixPath(frame_id.replace("\\", "/"))
-    return path.stem if path.suffix.lower() in IMAGE_SUFFIXES else path.name
+    parent = path.parent
+    if parent.name.lower() in {"images", "jpegimages"}:
+        parent = parent.parent
+    name = path.stem if path.suffix.lower() in IMAGE_SUFFIXES else path.name
+    return (parent / name).as_posix()
 
 
 def _keyed(item: Detection) -> Detection:
@@ -86,20 +87,59 @@ def _keyed(item: Detection) -> Detection:
     return replace(item, frame_id=frame_key(item.frame_id))
 
 
-def load_ground_truth(paths: Sequence[Path]) -> tuple[list[Detection], frozenset[str]]:
-    """Read annotations; return their boxes and the key of every selected image.
+def _annotation_key(path: Path, root: Path | None, frame_id: str) -> str:
+    key = frame_key(frame_id)
+    if root is None or "/" in key:
+        return key
+    parent = path.relative_to(root).parent
+    if parent.name.lower() == "xmls" and parent.parent.name.lower() == "annotations":
+        parent = parent.parent
+    if parent.name.lower() == "annotations":
+        parent = parent.parent
+    return (PurePosixPath(parent.as_posix()) / key).as_posix()
 
-    The frame set includes annotations with no objects, so predictions on
-    negative images are scored as false positives instead of being dropped.
+
+def load_ground_truth(
+    paths: Sequence[Path], *, root: Path | None = None
+) -> tuple[list[Detection], frozenset[str]]:
+    """Read all selected image keys, including images with no boxes.
+
+    Pass the dataset root to distinguish identical names in separate directories.
     """
-
     detections: list[Detection] = []
     frames: set[str] = set()
     for path in paths:
         frame_id, boxes = read_pascal_voc(path)
-        frames.add(frame_key(frame_id))
-        detections.extend(_keyed(item) for item in boxes)
+        key = _annotation_key(path, root, frame_id)
+        if key in frames:
+            raise ValueError(f"Duplicate annotation frame ID: {key!r}")
+        frames.add(key)
+        detections.extend(replace(item, frame_id=key) for item in boxes)
     return detections, frozenset(frames)
+
+
+def _bare_name(item: Detection) -> bool:
+    return item.frame_id is not None and "/" not in item.frame_id and "\\" not in item.frame_id
+
+
+def _resolve_legacy_names(
+    predictions: Sequence[Detection], frames: Collection[str]
+) -> list[Detection]:
+    """Accept a bare filename only when unique across the entire dataset."""
+    by_name: dict[str, set[str]] = {}
+    for key in frames:
+        by_name.setdefault(PurePosixPath(key).name, set()).add(key)
+    resolved = []
+    for item in predictions:
+        if _bare_name(item) and item.frame_id is not None:
+            key = frame_key(item.frame_id)
+            if key in by_name:
+                matches = by_name[key]
+                if len(matches) != 1:
+                    raise ValueError(f"Ambiguous frame {key!r}, use dataset-relative paths")
+                item = replace(item, frame_id=next(iter(matches)))
+        resolved.append(item)
+    return resolved
 
 
 def load_predictions(path: Path) -> list[Detection]:
@@ -192,11 +232,25 @@ def _evaluate_command(args: argparse.Namespace) -> None:
         paths = sorted(args.annotations.rglob("*.xml"))
     if not paths:
         raise SystemExit("No annotation files selected")
-    ground_truth, frames = load_ground_truth(paths)
+    ground_truth, frames = load_ground_truth(paths, root=args.annotations)
+    predictions = load_predictions(args.predictions)
+    if any(_bare_name(item) for item in predictions):
+        # A basename unique within validation may still have a training twin.
+        all_frames = set(frames)
+        if args.split:
+            selected = set(paths)
+            for path in args.annotations.rglob("*.xml"):
+                if path not in selected:
+                    frame_id, _ = read_pascal_voc(path)
+                    key = _annotation_key(path, args.annotations, frame_id)
+                    if key in all_frames:
+                        raise ValueError(f"Duplicate annotation frame ID: {key!r}")
+                    all_frames.add(key)
+        predictions = _resolve_legacy_names(predictions, all_frames)
     _write(
         evaluation_report(
             ground_truth,
-            load_predictions(args.predictions),
+            predictions,
             iou_threshold=args.iou,
             confidence_threshold=args.confidence,
             frames=frames,
@@ -217,8 +271,14 @@ def _predict_command(args: argparse.Namespace) -> None:
     )
     images = sorted(p for p in args.images.rglob("*") if p.suffix.lower() in IMAGE_SUFFIXES)
     records = []
+    seen: set[str] = set()
     for image in images:
-        for item in detector.predict(image, frame_id=image.name):
+        frame_id = image.relative_to(args.images).as_posix()
+        key = frame_key(frame_id)
+        if key in seen:
+            raise ValueError(f"Duplicate image frame ID: {key!r}")
+        seen.add(key)
+        for item in detector.predict(image, frame_id=frame_id):
             box = item.bbox
             records.append(
                 {

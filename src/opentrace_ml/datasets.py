@@ -144,10 +144,16 @@ def wide_sensor_frames(
     table = frame.copy()
     if timestamp_column is not None:
         table = table.set_index(timestamp_column)
+    if pd.api.types.infer_dtype(table.index, skipna=True) not in {
+        "datetime", "datetime64", "date", "string"
+    }:
+        raise ValueError("Provide a datetime index or timestamp column, not numeric row IDs")
     try:
         index = pd.DatetimeIndex(pd.to_datetime(table.index))
     except (TypeError, ValueError) as error:
         raise ValueError("Wide sensor tables need a datetime index or timestamp column") from error
+    if index.hasnans:
+        raise ValueError("Sensor timestamps cannot be missing")
     names = [str(c) for c in table.columns] if stations is None else [str(s) for s in stations]
     table = table.rename(columns=str)
     if missing := sorted(set(names).difference(table.columns)):

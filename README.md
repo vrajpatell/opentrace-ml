@@ -104,6 +104,10 @@ The native Go module supports Go 1.26 and 1.27:
 go get github.com/vrajpatell/opentrace-ml/go@v0.2.0-alpha.1
 ```
 
+The tagged Go alpha predates configurable route weights. To try
+`ScoreRouteWithWeights` before the next tag, use
+`go get github.com/vrajpatell/opentrace-ml/go@main`.
+
 See the [Go quick start](go/README.md) and
 [performance contracts](docs/GO_PERFORMANCE.md). Python remains the training and
 data-science surface; Go is the dependency-light execution surface.

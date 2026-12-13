@@ -4,12 +4,19 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import datetime
 
 import numpy as np
 import pandas as pd
 
-from ._temporal import positive_frequency, positive_integer, regular_traffic_frame
+from ._temporal import (
+    future_timestamps,
+    positive_frequency,
+    positive_integer,
+    regular_traffic_frame,
+    validated_traffic_frame,
+)
 from .evaluation import rolling_backtest
 from .protocols import TrafficForecaster
 
@@ -21,11 +28,13 @@ def conformal_quantile(scores: np.ndarray, coverage: float) -> float:
     ``coverage`` marginal coverage when calibration and test errors are
     exchangeable. Raises ValueError if there are too few scores for that rank.
     """
+    if isinstance(coverage, bool) or not math.isfinite(coverage) or not 0 < coverage < 1:
+        raise ValueError("coverage must be between 0 and 1")
     values = np.sort(np.asarray(scores, dtype=float).ravel())
     if values.size == 0 or not np.isfinite(values).all() or (values < 0).any():
         raise ValueError("Conformity scores must be finite and non-negative")
     # Tolerance keeps exact ranks such as 10 * 0.9 from rounding up past n.
-    rank = math.ceil((values.size + 1) * coverage - 1e-9)
+    rank = max(1, math.ceil((values.size + 1) * coverage - 1e-9))
     if rank > values.size:
         needed = math.ceil(coverage / (1 - coverage) - 1e-9)
         raise ValueError(
@@ -80,6 +89,8 @@ class ConformalTrafficForecaster:
         self.calibration_windows = calibration_windows
         self.step = step
         self.frequency = frequency
+        self._last_timestamp: pd.Timestamp | None = None
+        self._training_frequency = frequency
         self._model: TrafficForecaster | None = None
         self._radius: np.ndarray | None = None
         self._report: dict[str, object] | None = None
@@ -89,7 +100,7 @@ class ConformalTrafficForecaster:
         """JSON-serializable interval radii and calibration settings."""
         if self._report is None:
             raise RuntimeError("Fit the forecaster before requesting its calibration report")
-        return dict(self._report)
+        return deepcopy(self._report)
 
     def fit_frame(
         self,
@@ -125,6 +136,8 @@ class ConformalTrafficForecaster:
             ordered.copy(), timestamp_column=timestamp_column, target_column=target_column
         )
         self._model, self._radius = model, radius
+        self._last_timestamp = ordered[timestamp_column].iloc[-1]
+        self._training_frequency = self.frequency
         self._report = {
             "coverage": self.coverage,
             "horizon": self.horizon,
@@ -146,10 +159,16 @@ class ConformalTrafficForecaster:
         if self._model is None or self._radius is None:
             raise RuntimeError("Fit the forecaster before requesting a forecast")
         positive_integer(periods, "periods")
-        if periods > self.horizon:
+        if periods > len(self._radius):
             raise ValueError("periods cannot exceed the calibrated horizon")
-        result = self._model.forecast(start, periods=periods, frequency=frequency)
-        result = result.loc[:, ["timestamp", "predicted_traffic_volume"]].reset_index(drop=True)
+        expected = future_timestamps(
+            self._last_timestamp, start, periods, frequency, self._training_frequency
+        )
+        raw = self._model.forecast(start, periods=periods, frequency=frequency)
+        # Validate and sort before pairing per-lead radii with the forecast.
+        result = validated_traffic_frame(raw, "timestamp", "predicted_traffic_volume")
+        if not pd.DatetimeIndex(result["timestamp"]).equals(expected):
+            raise ValueError("Forecast timestamps must match the calibrated grid exactly")
         point = result["predicted_traffic_volume"].to_numpy(dtype=float)
         radius = self._radius[:periods]
         result["lower_traffic_volume"] = np.maximum(point - radius, 0.0)
