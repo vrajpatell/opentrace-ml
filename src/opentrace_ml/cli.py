@@ -5,6 +5,7 @@ Commands
 ``rdd2022-split``        Deterministic train/validation split of RDD2022 annotations.
 ``predict-detections``   Run an MMDetection/RTMDet checkpoint over images (needs mmdet).
 ``evaluate-detections``  Per-class precision/recall/F1 and COCO-style AP for predictions.
+``lastmile-demo``        Plan, track and audit one fictional delivery, offline.
 """
 
 from __future__ import annotations
@@ -291,6 +292,23 @@ def _predict_command(args: argparse.Namespace) -> None:
     _write(records, args.output)
 
 
+#: Kept here so that building the parser does not import the last-mile package.
+_LASTMILE_SCENARIOS = (
+    "base", "u_turn_blocked", "conflicting_address", "expired_gate_report",
+    "u_turn_blocked_expired_report", "lift_outage", "tower_c",
+)
+
+
+def _lastmile_demo_command(args: argparse.Namespace) -> None:
+    from .lastmile.demo import format_demo, run_demo
+
+    report = run_demo(args.scenario)
+    if args.json or args.output:
+        _write(report, args.output)
+    else:
+        print(format_demo(report))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="opentrace-ml", description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -324,6 +342,12 @@ def build_parser() -> argparse.ArgumentParser:
                           help="Operating point for precision/recall/F1 (AP uses all scores)")
     evaluate.add_argument("--output", type=Path)
     evaluate.set_defaults(handler=_evaluate_command)
+
+    demo = commands.add_parser("lastmile-demo", help="Offline demo on a fictional neighbourhood")
+    demo.add_argument("--scenario", choices=_LASTMILE_SCENARIOS, default="base")
+    demo.add_argument("--json", action="store_true", help="Print the full machine-readable report")
+    demo.add_argument("--output", type=Path, help="Write the JSON report to a file")
+    demo.set_defaults(handler=_lastmile_demo_command)
     return parser
 
 

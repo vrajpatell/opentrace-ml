@@ -1,0 +1,449 @@
+{
+  "statement": "Synthetic data only. Labels come from the simulator in opentrace_ml.lastmile.simulation. Field accuracy is unknown.",
+  "seed": 2026,
+  "quick": false,
+  "vehicles_evaluated": [
+    "scooter",
+    "pedestrian (walking legs)"
+  ],
+  "environment": {
+    "opentrace_ml": "0.2.0a1",
+    "python": "3.13.18",
+    "numpy": "2.6.0",
+    "scikit_learn": "1.10.0",
+    "machine": "x86_64"
+  },
+  "entrance_ranking": {
+    "examples": {
+      "simulated_deliveries": 12000,
+      "single_reachable_gate": 1053,
+      "train": 3297,
+      "calibration": 512,
+      "test": 554,
+      "dropped_by_site_and_time_holdout": 6584
+    },
+    "test_ranking": {
+      "nearest_reachable_to_pin": {
+        "decisions": 554,
+        "sites": 118,
+        "top1": 0.6859,
+        "top3": 0.9819,
+        "top1_interval": [
+          0.6454,
+          0.7265
+        ]
+      },
+      "shortest_effort": {
+        "decisions": 554,
+        "sites": 118,
+        "top1": 0.6661,
+        "top3": 0.9892,
+        "top1_interval": [
+          0.5974,
+          0.7278
+        ]
+      },
+      "transparent_baseline": {
+        "decisions": 554,
+        "sites": 118,
+        "top1": 0.8123,
+        "top3": 0.9982,
+        "top1_interval": [
+          0.7729,
+          0.8496
+        ]
+      },
+      "pairwise_logistic": {
+        "decisions": 554,
+        "sites": 118,
+        "top1": 0.8827,
+        "top3": 1.0,
+        "top1_interval": [
+          0.855,
+          0.9116
+        ]
+      },
+      "gradient_boosted_trees": {
+        "decisions": 554,
+        "sites": 118,
+        "top1": 0.8628,
+        "top3": 1.0,
+        "top1_interval": [
+          0.8318,
+          0.8931
+        ]
+      },
+      "nearest_to_pin_ignoring_access": {
+        "decisions": 554,
+        "top1": 0.6606,
+        "sent_to_unreachable_gate": 0.0469
+      }
+    },
+    "paired_top1_gain": {
+      "pairwise_logistic_minus_baseline": {
+        "difference": 0.0704,
+        "low": 0.0391,
+        "high": 0.1051
+      },
+      "gradient_boosted_trees_minus_baseline": {
+        "difference": 0.0505,
+        "low": 0.0226,
+        "high": 0.0804
+      }
+    },
+    "test_top1_by_reachable_gates": {
+      "2": {
+        "nearest_reachable_to_pin": 0.8256,
+        "shortest_effort": 0.7795,
+        "transparent_baseline": 0.8564,
+        "pairwise_logistic": 0.9487,
+        "gradient_boosted_trees": 0.8769
+      },
+      "3": {
+        "nearest_reachable_to_pin": 0.6398,
+        "shortest_effort": 0.673,
+        "transparent_baseline": 0.8436,
+        "pairwise_logistic": 0.8626,
+        "gradient_boosted_trees": 0.891
+      },
+      "4": {
+        "nearest_reachable_to_pin": 0.5676,
+        "shortest_effort": 0.5068,
+        "transparent_baseline": 0.7095,
+        "pairwise_logistic": 0.8243,
+        "gradient_boosted_trees": 0.8041
+      }
+    },
+    "automatic_selection": {
+      "target_wrong_rate": 0.1,
+      "learned_threshold": 0.6917,
+      "learned": {
+        "decisions": 554,
+        "coverage": 0.8375,
+        "wrong_rate": 0.056,
+        "confirmation_rate": 0.1625
+      },
+      "baseline_margin_rule": {
+        "decisions": 554,
+        "coverage": 0.8989,
+        "wrong_rate": 0.1426,
+        "confirmation_rate": 0.1011
+      }
+    },
+    "learned_calibration_error": 0.022,
+    "learned_weights": {
+      "pin_proximity": 4.1247,
+      "address_agreement": 2.6465,
+      "source_quality": -0.2634,
+      "freshness": -0.2615,
+      "trip_support": 5.3714,
+      "approach_cost": 1.8568,
+      "is_nearest_to_pin": -0.1732
+    }
+  },
+  "pin_mismatch": {
+    "overall": {
+      "cases": 4000,
+      "precision": 1.0,
+      "recall": 0.7051,
+      "undecided_rate": 0.0798
+    },
+    "displaced_30_100_m": {
+      "cases": 2863,
+      "precision": 1.0,
+      "recall": 0.1174,
+      "undecided_rate": 0.1016
+    },
+    "displaced_100_300_m": {
+      "cases": 2789,
+      "precision": 1.0,
+      "recall": 0.8929,
+      "undecided_rate": 0.0122
+    },
+    "displaced_over_300_m": {
+      "cases": 3086,
+      "precision": 1.0,
+      "recall": 1.0,
+      "undecided_rate": 0.0019
+    },
+    "accuracy_better_than_20_m": {
+      "cases": 2034,
+      "precision": 1.0,
+      "recall": 0.7802,
+      "undecided_rate": 0.0855
+    },
+    "accuracy_20_to_80_m": {
+      "cases": 1966,
+      "precision": 1.0,
+      "recall": 0.6335,
+      "undecided_rate": 0.0738
+    }
+  },
+  "routing": {
+    "graphs": 400,
+    "routes_found": 391,
+    "no_permitted_route": 9,
+    "prohibited_traversals": 0,
+    "rules_forced_a_longer_route": 90,
+    "extra_distance_m": {
+      "count": 391,
+      "mean": 48.2867,
+      "p50": 0.0008,
+      "p95": 160.0052,
+      "max": 639.9934
+    }
+  },
+  "tracking": {
+    "noise_3_m": {
+      "trips": 60,
+      "raw_error_m": {
+        "count": 2207,
+        "mean": 3.8629,
+        "p50": 3.6184,
+        "p95": 7.4275,
+        "max": 11.9257
+      },
+      "filtered_error_m": {
+        "count": 2207,
+        "mean": 3.0248,
+        "p50": 2.778,
+        "p95": 5.9424,
+        "max": 16.8548
+      },
+      "projection_inside_68pct_radius": {
+        "5_s": 0.85,
+        "10_s": 0.8,
+        "14_s": 0.8
+      },
+      "seconds_to_fresh_after_30_s_gap": {
+        "recovered": 60,
+        "median": 2.0
+      },
+      "standing_still_called_moving": 0.0004
+    },
+    "noise_6_m": {
+      "trips": 60,
+      "raw_error_m": {
+        "count": 2018,
+        "mean": 7.604,
+        "p50": 7.1671,
+        "p95": 14.9235,
+        "max": 21.8143
+      },
+      "filtered_error_m": {
+        "count": 2018,
+        "mean": 5.2735,
+        "p50": 4.9085,
+        "p95": 10.495,
+        "max": 19.9172
+      },
+      "projection_inside_68pct_radius": {
+        "5_s": 0.85,
+        "10_s": 0.8667,
+        "14_s": 0.8333
+      },
+      "seconds_to_fresh_after_30_s_gap": {
+        "recovered": 60,
+        "median": 2.0
+      },
+      "standing_still_called_moving": 0.0031
+    },
+    "noise_12_m": {
+      "trips": 60,
+      "raw_error_m": {
+        "count": 2221,
+        "mean": 15.0577,
+        "p50": 13.9437,
+        "p95": 29.8309,
+        "max": 48.377
+      },
+      "filtered_error_m": {
+        "count": 2221,
+        "mean": 9.3434,
+        "p50": 8.8094,
+        "p95": 18.6116,
+        "max": 33.0683
+      },
+      "projection_inside_68pct_radius": {
+        "5_s": 0.8167,
+        "10_s": 0.8167,
+        "14_s": 0.8
+      },
+      "seconds_to_fresh_after_30_s_gap": {
+        "recovered": 60,
+        "median": 2.0
+      },
+      "standing_still_called_moving": 0.0093
+    }
+  },
+  "distance_audit": {
+    "true_distance_m": 685.9967,
+    "noise_3_m_every_2_s": {
+      "trips": 60,
+      "mean_error_m": {
+        "raw": 59.4497,
+        "cleaned": -11.5659,
+        "matched": -1.6082
+      },
+      "absolute_error_m": {
+        "raw": {
+          "count": 60,
+          "mean": 59.4497,
+          "p50": 58.0851,
+          "p95": 85.5162,
+          "max": 89.4714
+        },
+        "cleaned": {
+          "count": 60,
+          "mean": 14.9828,
+          "p50": 13.762,
+          "p95": 39.6938,
+          "max": 55.6023
+        },
+        "matched": {
+          "count": 60,
+          "mean": 3.5729,
+          "p50": 2.6634,
+          "p95": 8.6392,
+          "max": 30.3898
+        }
+      },
+      "cleaned_within_two_uncertainties": 0.9833,
+      "false_distance_in_10_min_stop_m": {
+        "raw": 1595.6961,
+        "cleaned": 6.5447
+      }
+    },
+    "noise_3_m_every_5_s": {
+      "trips": 60,
+      "mean_error_m": {
+        "raw": -4.9149,
+        "cleaned": -23.5684,
+        "matched": -2.4547
+      },
+      "absolute_error_m": {
+        "raw": {
+          "count": 60,
+          "mean": 8.5673,
+          "p50": 7.3089,
+          "p95": 22.7507,
+          "max": 25.4039
+        },
+        "cleaned": {
+          "count": 60,
+          "mean": 24.0459,
+          "p50": 19.6599,
+          "p95": 65.502,
+          "max": 76.7034
+        },
+        "matched": {
+          "count": 60,
+          "mean": 5.1612,
+          "p50": 2.9348,
+          "p95": 13.4152,
+          "max": 41.4699
+        }
+      },
+      "cleaned_within_two_uncertainties": 0.8833,
+      "false_distance_in_10_min_stop_m": {
+        "raw": 640.5605,
+        "cleaned": 3.5611
+      }
+    },
+    "noise_6_m_every_2_s": {
+      "trips": 60,
+      "mean_error_m": {
+        "raw": 274.1009,
+        "cleaned": -21.0098,
+        "matched": 1.6006
+      },
+      "absolute_error_m": {
+        "raw": {
+          "count": 60,
+          "mean": 274.1009,
+          "p50": 261.8936,
+          "p95": 350.6817,
+          "max": 385.3232
+        },
+        "cleaned": {
+          "count": 60,
+          "mean": 30.7897,
+          "p50": 25.087,
+          "p95": 67.0241,
+          "max": 102.1489
+        },
+        "matched": {
+          "count": 60,
+          "mean": 5.8763,
+          "p50": 4.7789,
+          "p95": 12.1582,
+          "max": 19.7352
+        }
+      },
+      "cleaned_within_two_uncertainties": 0.9833,
+      "false_distance_in_10_min_stop_m": {
+        "raw": 3172.8128,
+        "cleaned": 15.5691
+      }
+    },
+    "noise_6_m_every_5_s": {
+      "trips": 60,
+      "mean_error_m": {
+        "raw": 32.3465,
+        "cleaned": -47.2794,
+        "matched": -1.1684
+      },
+      "absolute_error_m": {
+        "raw": {
+          "count": 60,
+          "mean": 34.4672,
+          "p50": 33.6955,
+          "p95": 68.0904,
+          "max": 89.7903
+        },
+        "cleaned": {
+          "count": 60,
+          "mean": 49.4063,
+          "p50": 45.2665,
+          "p95": 101.1158,
+          "max": 114.0254
+        },
+        "matched": {
+          "count": 60,
+          "mean": 9.2842,
+          "p50": 5.9518,
+          "p95": 23.0311,
+          "max": 74.019
+        }
+      },
+      "cleaned_within_two_uncertainties": 0.8167,
+      "false_distance_in_10_min_stop_m": {
+        "raw": 1264.1782,
+        "cleaned": 10.3513
+      }
+    }
+  },
+  "performance": {
+    "timings": {
+      "plan_last_mile_fixture": {
+        "calls": 200,
+        "p50_ms": 2.6139,
+        "p95_ms": 2.8216
+      },
+      "route_grid_6240_edges": {
+        "calls": 200,
+        "p50_ms": 83.4402,
+        "p95_ms": 152.0153
+      },
+      "tracker_update": {
+        "calls": 2000,
+        "p50_ms": 0.2582,
+        "p95_ms": 0.3189
+      }
+    },
+    "peak_python_memory_kib": {
+      "plan_last_mile_fixture": 14,
+      "route_grid": 671
+    }
+  }
+}

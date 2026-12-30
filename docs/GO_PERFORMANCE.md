@@ -96,7 +96,8 @@ requirement for the core module.
 
 The current fixtures cover HMAC pseudonyms, trace preparation, interpolation,
 route-score decimal rounding, null versus empty frame IDs, per-class metrics,
-regression metrics, and detection GeoJSON. This is a tested portable subset, not
+regression metrics, detection GeoJSON, and the last-mile access, observed-distance
+and payout rules. This is a tested portable subset, not
 a claim of complete parity with every Python API or accepted invalid input.
 Float comparisons use a `1e-12` absolute tolerance on these small fixture values;
 applications should choose domain-appropriate relative and absolute tolerances.

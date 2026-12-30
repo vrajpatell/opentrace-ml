@@ -56,6 +56,17 @@ Machine learning:
 - `vision.read_pascal_voc`, which also returns the image ID of annotations with no
   objects.
 
+Last-mile delivery (experimental, tested on synthetic data only):
+
+- New package `opentrace_ml.lastmile`: address and pin checks, pickup and gate choice,
+  permitted routing with a walking leg, tracking through signal loss, distance audit
+  and payout comparison. It works offline and gives reasons for each decision. See
+  `docs/LAST_MILE.md`.
+- `opentrace-ml lastmile-demo` and `examples/benchmark_last_mile.py`.
+- Go: `ResolveAccess`, `MeasureObservedDistance`, `CalculatePayout`, `ReconcilePayout`,
+  `DecodeLocationObservation` and `DecodePayoutPolicy`, checked against the same fixture
+  as Python. JSON Schema in `spec/v1/lastmile.schema.json`.
+
 No exported model format changed. Direct models, blended ensembles, and
 conformal intervals have no Go export yet.
 

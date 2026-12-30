@@ -165,6 +165,25 @@ feeds `aggregate_unmatched_traces` directly.
 The matcher is pure Python and suited to batch processing of modest traces;
 use Valhalla or another engine through `CallableMapMatcher` for high volume.
 
+## Learned entrance ranking (last-mile delivery)
+
+`LearnedEntranceRanker` orders the gates of one destination that a rider may lawfully
+reach. It is a pairwise logistic model over seven named features, so each choice can be
+explained by weight times feature. Access rules run first and the ranker cannot bring
+back a gate they removed.
+
+- `split_examples` holds out whole destinations and later dates together. Feature
+  history counts only deliveries completed before the decision.
+- `calibrate` picks a confidence threshold for a target error rate on separate data.
+  Below it, the plan asks a person.
+- On simulated deliveries it put the right gate first in 88.3 % of 554 held-out cases,
+  against 81.2 % for the built-in rules (gain 7.0 points, 95 % interval 3.9 to 10.5).
+  Gradient-boosted trees did no better and are not included.
+- That is a check of the code, not of real-world accuracy, which is unknown. No trained
+  model is shipped, and the rules are the default.
+
+scikit-learn is loaded only to train. See [Last-mile delivery](LAST_MILE.md).
+
 ## Configurable and learned route scores
 
 `score_route(signals, RouteScoreWeights(...))` replaces the fixed weights; the

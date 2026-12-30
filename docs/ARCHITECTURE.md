@@ -29,6 +29,31 @@ cadence contract.
 7. Routes and detections are exported as GeoJSON for MapLibre, GIS software, or
    a downstream API.
 
+## Last-mile delivery
+
+`opentrace_ml.lastmile` is a separate layer. It uses the contracts above; nothing in the
+core imports it.
+
+```mermaid
+flowchart LR
+    A["Address and pin"] --> P["Pin check"]
+    P --> E["Entrance choice"]
+    N["Road network, turn rules, closure reports"] --> R["Permitted routing"]
+    R --> E
+    E --> L["Plan: ride, walk, open questions"]
+    G["GPS fixes"] --> T["Live tracking"]
+    G --> D["Distance audit"]
+    D --> Y["Payout check"]
+    C["Caller's rate card"] --> Y
+```
+
+- Rules decide what is permitted. A learned ranker may only reorder what is left.
+- Routing remembers enough earlier roads to apply bans that span several junctions.
+- Gates are checked at the expected time of arrival, not at departure.
+- Decisions take `now` as an argument, so they can be replayed.
+- Go shares observation checks, access decisions, observed distance and payout sums.
+  The rest is Python only. See [Last-mile delivery](LAST_MILE.md).
+
 ## Boundaries
 
 - The core package does not download or bundle datasets automatically.

@@ -59,10 +59,23 @@ train in Python and perform local forecasts in Go. This supports an offline
 dashboard backend, a scheduled traffic report, or an experimental route-scoring
 component without shipping a Python runtime alongside the Go application.
 
+## 6. Last-mile delivery prototype
+
+Plan a pickup and drop-off to a gate the rider may use, keep tracking honest through
+signal loss, and compare a payout with a rate card you supply. It runs offline:
+
+```bash
+opentrace-ml lastmile-demo
+```
+
+This suits a prototype or a field trial with consenting riders. Accuracy on real streets
+has not been measured. See [Last-mile delivery](LAST_MILE.md).
+
 ## Not ready yet
 
 - production navigation decisions;
-- real-time phone tracking;
+- real-time phone tracking (`LiveTracker` handles fixes, but no phone app or background
+  collection exists);
 - automatic edits to OpenStreetMap;
 - safety-critical road-condition alerts;
 - claims of model accuracy without evaluation on the target geography.
