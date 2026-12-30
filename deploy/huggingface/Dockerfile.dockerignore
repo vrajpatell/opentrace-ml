@@ -1,0 +1,12 @@
+**
+!LICENSE
+!NOTICE
+!src/opentrace_ml/**/*.py
+!benchmarks/last_mile_synthetic.json
+!apps/lastmile/*.py
+!apps/lastmile/*.tsx
+!apps/lastmile/*.ts
+!apps/lastmile/*.json
+!apps/lastmile/style.css
+!apps/lastmile/index.html
+!apps/lastmile/requirements.txt
