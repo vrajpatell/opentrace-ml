@@ -20,6 +20,22 @@
 See [Neural forecasting](NEURAL_FORECASTING.md). This is an experimental Python
 baseline; fixed-offset neural inference is available in Go. No pretrained weights are released.
 
+## Last-mile delivery — experimental
+
+- [x] Check pins against addresses in English, Hindi, Gujarati and mixed text, offline.
+- [x] Choose reachable pickup counters and gates, with reasons and a confidence rule.
+- [x] Route with multi-road turn bans, gate times, vehicle limits and road levels.
+- [x] Track through GPS and network gaps without presenting guesses as observations.
+- [x] Audit distance and compare payouts with a caller-supplied rate card.
+- [x] Share access, observed-distance and payout rules with Go through fixtures.
+- [ ] Measure accuracy with consented, labelled field trials. Results so far are synthetic.
+- [ ] Read turn restrictions from OpenStreetMap relations in `from_osmnx`.
+- [ ] Let the router wait for a gate to open.
+- [ ] Parse addresses in more Indian scripts.
+- [ ] Measure tracking on phones with background limits.
+
+See [Last-mile delivery](LAST_MILE.md).
+
 ## 0.2.3 — Portable traffic inference
 
 - [x] Define a versioned JSON snapshot for trained scaler and linear model state.

@@ -34,6 +34,9 @@ assert m.optimal_model_path(np.array([[1, 9], [2, 8]])).indices == (0, 0)
 assert m.score_route(m.RouteSignals("consumer", 100, 100))["reliability_score"] == 100
 from opentrace_ml.cli import build_parser
 build_parser().parse_args(["rdd2022-split", "--root", "."])
+assert "opentrace_ml.lastmile" not in sys.modules, "Core import must not load lastmile"
+from opentrace_ml.lastmile.demo import run_demo
+assert run_demo("base")["plan"]["status"] == "confirmed"
 assert (Path(m.__file__).parent / "py.typed").is_file(), "py.typed marker missing"
 print(f"Verified opentrace-ml {m.__version__} from {m.__file__}")
 """

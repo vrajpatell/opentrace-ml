@@ -53,6 +53,20 @@ damage and candidate roads must remain in a separate OpenTrace layer.
 See the OSM Foundation's guidance on
 [CC BY data](https://blog.openstreetmap.org/2017/03/17/use-of-cc-by-data/).
 
+## Last-mile fixtures and address data
+
+The neighbourhood, addresses, trips and rate cards used by `opentrace_ml.lastmile`, its
+tests, its benchmark and `go/testdata/conformance/v1/lastmile.json` are original,
+fictional and covered by Apache-2.0. Place names such as Vadodara are real; the streets
+and buildings are not. No map extract, delivery-company data or personal trace is
+included.
+
+`LocalGazetteer` and `BuildingDirectory` hold data your application supplies. Check that
+you may use it, and obtain the building's approval for interiors. An external geocoder
+used through `GuardedGeocoder` remains subject to its own terms, including attribution
+and limits on caching. Entrances learned from trips are personal data and must not be
+added to OpenStreetMap automatically.
+
 ## Model weights
 
 OpenTrace ML does not currently distribute model weights. Future weights must

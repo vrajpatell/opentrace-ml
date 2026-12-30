@@ -10,6 +10,8 @@ rather than a hosted service.
 - **New ML tools** (intervals, direct forecasts, drift, AP, hazard clustering,
   HMM map matching, route weights, differential privacy):
   [ML capabilities](ML_CAPABILITIES.md).
+- **Last-mile delivery** (gate choice, permitted routes, tracking gaps, distance and
+  payout checks): [guide](LAST_MILE.md).
 - **Design:** [architecture](ARCHITECTURE.md), [use cases](USE_CASES.md),
   [roadmap](ROADMAP.md).
 - **Forecasting:** [neural forecasting](NEURAL_FORECASTING.md),

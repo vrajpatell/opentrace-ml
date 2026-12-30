@@ -30,6 +30,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - ML capabilities: ML_CAPABILITIES.md
+  - Last-mile delivery: LAST_MILE.md
   - RDD2022 workflow: RDD2022.md
   - Design:
       - Architecture: ARCHITECTURE.md
@@ -75,6 +76,7 @@ nav:
           - hmm_matching: api/hmm_matching.md
           - routing: api/routing.md
           - aggregation: api/aggregation.md
+      - Last-mile delivery: api/lastmile.md
       - Contracts:
           - models: api/models.md
           - protocols: api/protocols.md

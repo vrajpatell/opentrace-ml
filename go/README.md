@@ -46,6 +46,9 @@ func main() {
 - Cancellable map-matcher adapter interface
 - Versioned JSON traffic-model loading, zero-allocation predictions and recursive forecasts
 - Bounded, data-only neural and ensemble loading and native inference
+- Last-mile rules: observation checks, access decisions with schedules, observed distance
+  and exact payout sums. Routing, tracking and ranking are Python only; see the
+  [last-mile guide](https://github.com/vrajpatell/opentrace-ml/blob/main/docs/LAST_MILE.md)
 - Unit, seed-fuzz, race, conformance, and benchmark coverage
 
 Training and online observation updates remain in Python. Native Go inference

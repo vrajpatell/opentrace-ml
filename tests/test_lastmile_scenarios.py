@@ -11,6 +11,9 @@ Distances come from the layout in ``opentrace_ml.lastmile.synthetic``:
 import json
 import re
 import socket
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
@@ -274,3 +277,21 @@ def test_plan_output_and_reprs_hide_addresses_and_coordinates(name):
     assert not re.search(r"\b(22\.(2[6-9]|3)|73\.(19|20))\d", text)
     for line in (ADDRESS, CONFLICTING_ADDRESS):
         assert line not in text
+
+
+def test_the_guide_example_runs_as_written():
+    guide = (Path(__file__).parents[1] / "docs/LAST_MILE.md").read_text(encoding="utf-8")
+    code = guide.split("```python\n")[1].split("```")[0]
+    result = subprocess.run([sys.executable, "-c", code], check=True, capture_output=True, text=True)
+    assert f"# {result.stdout.strip()}\n" in code
+
+
+def test_the_quick_benchmark_runs(tmp_path):
+    root, report = Path(__file__).parents[1], tmp_path / "report.json"
+    subprocess.run(
+        [sys.executable, root / "examples/benchmark_last_mile.py", "--quick", "--output", report],
+        check=True, capture_output=True, timeout=300,
+    )
+    result = json.loads(report.read_text(encoding="utf-8"))
+    assert result["routing"]["prohibited_traversals"] == 0
+    assert "Synthetic data only" in result["statement"]

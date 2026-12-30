@@ -28,7 +28,8 @@ the stack.
 | Private traces | Enforce consent, pseudonymize trip IDs, clean GPX samples, and release aggregates with optional differential privacy |
 | Map matching | Engine-independent contract plus a built-in HMM (Newson–Krumm) matcher for custom or OSMnx road networks |
 | Routing | Score route reliability from damage, congestion, map uncertainty, and distance with configurable or fitted weights |
-| Command line | `opentrace-ml` tools to split RDD2022, run RTMDet checkpoints, and score detections |
+| Last-mile delivery (experimental) | Choose a reachable pickup counter and gate, route only where riding is permitted, track through signal loss, and compare payouts with a rate card you supply. Offline; tested on synthetic data only. [Guide](docs/LAST_MILE.md) |
+| Command line | `opentrace-ml` tools to split RDD2022, run RTMDet checkpoints, score detections, and run the last-mile demo |
 | Go execution core | Run trace, geospatial, routing, map-matching, GPX, GeoJSON, and metric operations without Python or CGo |
 
 OpenTrace ML does **not** yet ship a trained detector, live API, routing service,
@@ -121,6 +122,9 @@ The repository fixtures are original, tiny, and require no dataset download or
 network service.
 
 ```bash
+# Plan, track and audit a delivery in a fictional neighbourhood.
+opentrace-ml lastmile-demo
+
 # Convert a sample road-damage annotation into a GeoJSON survey layer.
 python examples/road_damage_route_demo.py tests/fixtures/rdd_sample.xml
 
@@ -331,6 +335,7 @@ New contributors can start with one bounded issue:
 | Go performance | Extend [benchmarks and cross-language conformance tests](docs/GO_PERFORMANCE.md) |
 | Detector integrations | [#4 — Add an optional MMDetection/RTMDet adapter](https://github.com/vrajpatell/opentrace-ml/issues/4) |
 | GPS processing | [#8 — Split traces around long recording gaps](https://github.com/vrajpatell/opentrace-ml/issues/8) |
+| Last-mile delivery | Pick from [help wanted](docs/LAST_MILE.md#help-wanted): field trials, OSM turn restrictions, addresses in more scripts |
 | Privacy and aggregation | [#10 — Add a minimum-contributor gate](https://github.com/vrajpatell/opentrace-ml/issues/10) |
 
 If you are unsure where to begin, introduce yourself in
@@ -382,6 +387,7 @@ source for editing OpenStreetMap. OpenTrace does not upload them to OSM.
 | `drift.py` | Page–Hinkley change detection |
 | `hazards.py` | Clustering repeated detections into road hazards |
 | `hmm_matching.py` | HMM map matching over directed road networks |
+| `lastmile/` | Experimental last-mile planning, tracking, distance audit, and payout checks |
 | `cli.py` | `opentrace-ml` command-line tools |
 | `baselines.py` | Persistence and seasonal-naive reference forecasts |
 | `ensemble.py` | Dynamic-programming horizon selection and parallel candidate training |
