@@ -1,0 +1,24 @@
+{
+ "schema_version": "1.0",
+ "operation": "plan_route",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "origin": {
+   "position": [
+    73.2000194,
+    22.3022483
+   ],
+   "accuracy_m": 5.0
+  },
+  "pickup": {
+   "destination_id": "place:annapurna"
+  },
+  "destination": {
+   "destination_id": "sunrise-tower-b"
+  }
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30",
+  "alternatives": 1
+ }
+}

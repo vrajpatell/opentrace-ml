@@ -8,8 +8,9 @@ dynamic = ["version"]
 description = "Composable computer-vision, traffic-forecasting, and route-intelligence primitives."
 readme = "README.md"
 requires-python = ">=3.10"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+# The code is Apache-2.0. The other terms cover the small map extract in fieldkit/data.
+license = "Apache-2.0 AND ODbL-1.0 AND CDLA-Permissive-2.0"
+license-files = ["LICENSE", "src/opentrace_ml/fieldkit/data/*/NOTICE.md"]
 authors = [{ name = "Vraj Patel" }]
 keywords = ["computer-vision", "traffic-forecasting", "geospatial", "routing", "machine-learning"]
 classifiers = [
@@ -39,6 +40,8 @@ Issues = "https://github.com/vrajpatell/opentrace-ml/issues"
 [project.optional-dependencies]
 data = ["ucimlrepo>=0.0.7"]
 geo = ["osmnx>=2.0"]
+# Only for downloading and preparing map data; using a prepared dataset needs none of it.
+fieldkit = ["pyarrow>=17", "osmium>=4.0"]
 dev = [
   "pytest>=8.0",
   "hypothesis>=6.100",
@@ -62,6 +65,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 opentrace_ml = ["py.typed"]
+"opentrace_ml.fieldkit" = ["data/*/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

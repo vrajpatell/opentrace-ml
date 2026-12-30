@@ -1,0 +1,455 @@
+{
+ "schema_version": "1.0",
+ "operation": "audit_trip",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "fixes": [
+   {
+    "position": [
+     73.2000037,
+     22.3025631
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:00+05:30"
+   },
+   {
+    "position": [
+     73.1999638,
+     22.302284
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:05+05:30"
+   },
+   {
+    "position": [
+     73.1999899,
+     22.3019691
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:10+05:30"
+   },
+   {
+    "position": [
+     73.2000739,
+     22.3017144
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:15+05:30"
+   },
+   {
+    "position": [
+     73.1999983,
+     22.3014652
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:20+05:30"
+   },
+   {
+    "position": [
+     73.2000438,
+     22.301168
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:25+05:30"
+   },
+   {
+    "position": [
+     73.2000229,
+     22.3008643
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:30+05:30"
+   },
+   {
+    "position": [
+     73.1999857,
+     22.3006138
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:35+05:30"
+   },
+   {
+    "position": [
+     73.1999482,
+     22.3003055
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:40+05:30"
+   },
+   {
+    "position": [
+     73.1999367,
+     22.3000813
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:45+05:30"
+   },
+   {
+    "position": [
+     73.2001877,
+     22.2999885
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:50+05:30"
+   },
+   {
+    "position": [
+     73.2004887,
+     22.299952
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:55+05:30"
+   },
+   {
+    "position": [
+     73.2007745,
+     22.3000086
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:00+05:30"
+   },
+   {
+    "position": [
+     73.2010984,
+     22.2999696
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:05+05:30"
+   },
+   {
+    "position": [
+     73.2013453,
+     22.2999275
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:10+05:30"
+   },
+   {
+    "position": [
+     73.2016328,
+     22.299921
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:15+05:30"
+   },
+   {
+    "position": [
+     73.2018888,
+     22.3000396
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:20+05:30"
+   },
+   {
+    "position": [
+     73.20215,
+     22.3000287
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:25+05:30"
+   },
+   {
+    "position": [
+     73.20254,
+     22.2999888
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:30+05:30"
+   },
+   {
+    "position": [
+     73.2028367,
+     22.300019
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:35+05:30"
+   },
+   {
+    "position": [
+     73.2031511,
+     22.2999917
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:40+05:30"
+   },
+   {
+    "position": [
+     73.203379,
+     22.2999783
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:45+05:30"
+   },
+   {
+    "position": [
+     73.2036553,
+     22.2999984
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:50+05:30"
+   },
+   {
+    "position": [
+     73.2039547,
+     22.3000384
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:41:55+05:30"
+   },
+   {
+    "position": [
+     73.2042042,
+     22.2999607
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:00+05:30"
+   },
+   {
+    "position": [
+     73.2045314,
+     22.2999247
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:05+05:30"
+   },
+   {
+    "position": [
+     73.2049341,
+     22.2999134
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:10+05:30"
+   },
+   {
+    "position": [
+     73.2051407,
+     22.2999811
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:15+05:30"
+   },
+   {
+    "position": [
+     73.2055077,
+     22.2999286
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:20+05:30"
+   },
+   {
+    "position": [
+     73.2057766,
+     22.2999737
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:25+05:30"
+   },
+   {
+    "position": [
+     73.2060205,
+     22.2999759
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:30+05:30"
+   },
+   {
+    "position": [
+     73.206343,
+     22.2999591
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:35+05:30"
+   },
+   {
+    "position": [
+     73.2066067,
+     22.3000127
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:40+05:30"
+   },
+   {
+    "position": [
+     73.2069729,
+     22.2999135
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:45+05:30"
+   },
+   {
+    "position": [
+     73.2072522,
+     22.3000341
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:50+05:30"
+   },
+   {
+    "position": [
+     73.2074657,
+     22.300011
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:42:55+05:30"
+   },
+   {
+    "position": [
+     73.207758,
+     22.3000592
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:00+05:30"
+   },
+   {
+    "position": [
+     73.2080759,
+     22.2999922
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:05+05:30"
+   },
+   {
+    "position": [
+     73.2083505,
+     22.2999928
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:10+05:30"
+   },
+   {
+    "position": [
+     73.2086441,
+     22.2999684
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:15+05:30"
+   },
+   {
+    "position": [
+     73.2088282,
+     22.2997514
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:20+05:30"
+   },
+   {
+    "position": [
+     73.208608,
+     22.2995459
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:25+05:30"
+   },
+   {
+    "position": [
+     73.2087425,
+     22.2992939
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:30+05:30"
+   },
+   {
+    "position": [
+     73.2087402,
+     22.2990054
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:35+05:30"
+   },
+   {
+    "position": [
+     73.2087611,
+     22.2987758
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:40+05:30"
+   },
+   {
+    "position": [
+     73.2087307,
+     22.2984577
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:45+05:30"
+   },
+   {
+    "position": [
+     73.2088236,
+     22.2982204
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:50+05:30"
+   },
+   {
+    "position": [
+     73.2087098,
+     22.2980152
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:43:55+05:30"
+   },
+   {
+    "position": [
+     73.2087783,
+     22.2978204
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:44:00+05:30"
+   }
+  ],
+  "trip_start": "2027-01-15T12:40:00+05:30",
+  "trip_end": "2027-01-15T12:44:00+05:30",
+  "legs": [
+   {
+    "kind": "delivery",
+    "start": "2027-01-15T12:40:00+05:30",
+    "end": "2027-01-15T12:44:00+05:30"
+   }
+  ],
+  "displayed_m": 1300,
+  "planned_m": 1420,
+  "payout_policy": {
+   "contract": "lastmile/v1",
+   "policy_id": "invented-rate-card",
+   "version": "1",
+   "currency": "INR",
+   "effective_from": "2026-01-01",
+   "effective_to": null,
+   "timezone": "Asia/Kolkata",
+   "base_fee_paise": 2000,
+   "included_distance_m": 1000,
+   "slabs": [
+    {
+     "up_to_m": 5000,
+     "paise_per_km": 600
+    },
+    {
+     "up_to_m": null,
+     "paise_per_km": 800
+    }
+   ],
+   "eligible_legs": [
+    "to_pickup",
+    "delivery"
+   ],
+   "distance_basis": "cleaned_gps",
+   "distance_cap_paise": null,
+   "waiting": null,
+   "incentives": [],
+   "rounding": "half_up",
+   "rounding_unit_paise": 1,
+   "minimum_coverage": 0.9
+  },
+  "reported_paise": 1900,
+  "waiting_s": 0,
+  "consent": {
+   "granted": true,
+   "purposes": [
+    "distance_audit"
+   ]
+  }
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

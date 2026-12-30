@@ -1,0 +1,187 @@
+{
+ "schema_version": "1.0",
+ "status": "ok",
+ "data": {
+  "vehicle": "scooter",
+  "distance_m": 1972.0,
+  "assumed_duration_s": 550.2,
+  "legs": [
+   {
+    "role": "to_destination",
+    "mode": "ride",
+    "distance_m": 1726.0,
+    "assumed_duration_s": 345.2,
+    "streets": [
+     "Station Road",
+     "Station Road",
+     "Temple Lane",
+     "Ring Street",
+     "Market Lane"
+    ],
+    "unconfirmed_edge_ids": [],
+    "permission_basis_m": {
+     "class_default": 1726.0
+    },
+    "stop_concerns": [
+     "near_junction"
+    ]
+   },
+   {
+    "role": "to_destination",
+    "mode": "walk",
+    "distance_m": 246.0,
+    "assumed_duration_s": 205.0,
+    "streets": [
+     "Market Lane",
+     "Station Road",
+     "Potter Lane"
+    ],
+    "unconfirmed_edge_ids": [],
+    "permission_basis_m": {
+     "class_default": 246.0
+    }
+   }
+  ],
+  "alternatives": [],
+  "questions": [],
+  "algorithm": "astar"
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2001944,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "origin"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2073096,
+      22.3009893
+     ]
+    },
+    "properties": {
+     "role": "stop"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       73.2001944,
+       22.3
+      ],
+      [
+       73.2029161,
+       22.3
+      ],
+      [
+       73.2058321,
+       22.3
+      ],
+      [
+       73.2058321,
+       22.3001259
+      ],
+      [
+       73.2058321,
+       22.3001259
+      ],
+      [
+       73.2031105,
+       22.3001259
+      ],
+      [
+       73.2031105,
+       22.3001259
+      ],
+      [
+       73.2031105,
+       22.301349
+      ],
+      [
+       73.2031105,
+       22.302698
+      ],
+      [
+       73.2058321,
+       22.302698
+      ],
+      [
+       73.2058321,
+       22.3001259
+      ]
+     ]
+    },
+    "properties": {
+     "role": "to_destination",
+     "mode": "ride",
+     "confirmed": true
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       73.2058321,
+       22.3001259
+      ],
+      [
+       73.2058321,
+       22.3001259
+      ],
+      [
+       73.2072901,
+       22.3001259
+      ],
+      [
+       73.2072901,
+       22.3009893
+      ]
+     ]
+    },
+    "properties": {
+     "role": "to_destination",
+     "mode": "walk",
+     "confirmed": true
+    }
+   }
+  ]
+ },
+ "warnings": [
+  "Durations use a fixed speed and are not arrival times",
+  "Some roads carry no access tag and are treated as public by their class"
+ ],
+ "provenance": {
+  "dataset_id": "synthetic_town",
+  "dataset_version": "1.0.0",
+  "evidence": "synthetic",
+  "created_at": "2026-11-30T18:30:00+00:00",
+  "attribution": "OpenTrace ML contributors",
+  "sources": [
+   {
+    "name": "OpenTrace ML synthetic town",
+    "version": "1",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "operation": "plan_route",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}

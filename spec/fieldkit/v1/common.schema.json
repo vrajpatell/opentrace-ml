@@ -1,0 +1,575 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/common.schema.json",
+  "title": "OpenTrace ML fieldkit contract 1.0: shared parts",
+  "$defs": {
+    "position": {
+      "description": "WGS84 [longitude, latitude].",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      ]
+    },
+    "timestamp": {
+      "description": "ISO 8601 with an offset.",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "observation": {
+      "description": "A position. accuracy_m is the 68 % radius; null or absent means not known.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "accuracy_m": {
+          "anyOf": [
+            {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "heading_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "speed_m_s": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "fix": {
+      "description": "A recorded GPS fix.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "position",
+        "accuracy_m",
+        "observed_at"
+      ],
+      "properties": {
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "accuracy_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "heading_deg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "speed_m_s": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "granted",
+        "purposes"
+      ],
+      "properties": {
+        "granted": {
+          "type": "boolean"
+        },
+        "purposes": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "trace_processing",
+              "distance_audit",
+              "entrance_inference",
+              "field_evaluation"
+            ]
+          },
+          "minItems": 1
+        }
+      }
+    },
+    "arrival": {
+      "description": "A past arrival. trip_id must be a pseudonym.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trip_id",
+        "position",
+        "accuracy_m",
+        "observed_at",
+        "dwell_s",
+        "handover_confirmed"
+      ],
+      "properties": {
+        "trip_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "accuracy_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "dwell_s": {
+          "type": "number",
+          "minimum": 0
+        },
+        "handover_confirmed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "closure": {
+      "description": "A report that a gate or road is open or closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "is_open",
+        "observed_at",
+        "expires_at",
+        "source",
+        "reporter_id"
+      ],
+      "properties": {
+        "target_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Gate ID, barrier ID or edge ID."
+        },
+        "is_open": {
+          "type": "boolean"
+        },
+        "observed_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "source": {
+          "enum": [
+            "authority",
+            "society",
+            "merchant",
+            "rider"
+          ]
+        },
+        "reporter_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "vehicle": {
+      "enum": [
+        "scooter",
+        "motorcycle",
+        "car",
+        "pedestrian"
+      ]
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "needs_confirmation",
+        "unavailable",
+        "error"
+      ]
+    },
+    "destination": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "destination_id",
+        "level",
+        "name",
+        "compound_id"
+      ],
+      "properties": {
+        "destination_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "level": {
+          "enum": [
+            "building",
+            "compound",
+            "area",
+            "place"
+          ]
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "compound_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "address_match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resolved_id",
+        "locality",
+        "landmark_id",
+        "pin_code",
+        "pin_code_invalid",
+        "conflicts",
+        "candidates"
+      ],
+      "properties": {
+        "resolved_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "locality": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "landmark_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pin_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{5}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pin_code_invalid": {
+          "type": "boolean"
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "score"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "score": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "geometry",
+        "properties"
+      ],
+      "properties": {
+        "type": {
+          "const": "Feature"
+        },
+        "geometry": {
+          "type": "object",
+          "required": [
+            "type",
+            "coordinates"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "Point",
+                "LineString",
+                "Polygon"
+              ]
+            },
+            "coordinates": {
+              "type": "array"
+            }
+          },
+          "additionalProperties": false
+        },
+        "properties": {
+          "type": "object"
+        }
+      }
+    },
+    "failure": {
+      "description": "data of an unavailable or error response.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "message"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "provenance": {
+      "description": "Empty when no dataset was opened.",
+      "type": "object",
+      "properties": {
+        "dataset_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dataset_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "enum": [
+            "synthetic",
+            "real_map",
+            "field"
+          ]
+        },
+        "attribution": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Show this text next to any map or result."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "created_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "operation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decided_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "additionalProperties": false
+    },
+    "request": {
+      "description": "The envelope; inputs and options are given by each operation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "operation",
+        "dataset_id"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "operation": {
+          "enum": [
+            "validate_pin",
+            "rank_entrances",
+            "plan_route",
+            "process_trace",
+            "audit_trip",
+            "benchmark"
+          ]
+        },
+        "dataset_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "options": {
+          "type": "object"
+        }
+      }
+    },
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "status",
+        "data",
+        "geojson",
+        "warnings",
+        "provenance",
+        "metrics"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "data": {
+          "type": "object"
+        },
+        "geojson": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "features"
+          ],
+          "properties": {
+            "type": {
+              "const": "FeatureCollection"
+            },
+            "features": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/feature"
+              }
+            }
+          }
+        },
+        "warnings": {
+          "description": "Plain sentences for the user.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "provenance": {
+          "$ref": "#/$defs/provenance"
+        },
+        "metrics": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,212 @@
+{
+ "schema_version": "1.0",
+ "status": "needs_confirmation",
+ "data": {
+  "verdict": "likely_mismatch",
+  "wrong_probability": 1.0,
+  "gap_m": 195.0,
+  "findings": [
+   "across_divided_road",
+   "behind_wall",
+   "far_from_past_arrivals",
+   "landmark_nearby"
+  ],
+  "original_pin": {
+   "position": [
+    73.2015747,
+    22.2997302
+   ],
+   "accuracy_m": 9.0
+  },
+  "destination": {
+   "destination_id": "sunrise-tower-b",
+   "level": "building",
+   "name": null,
+   "compound_id": "compound:gate:sunrise-main"
+  },
+  "address": {
+   "resolved_id": "compound:gate:sunrise-main",
+   "locality": null,
+   "landmark_id": "place:temple",
+   "pin_code": null,
+   "pin_code_invalid": false,
+   "conflicts": [],
+   "candidates": [
+    {
+     "id": "compound:gate:sunrise-main",
+     "score": 1.0
+    },
+    {
+     "id": "compound:gate:green-park",
+     "score": 0.0566
+    },
+    {
+     "id": "place:school",
+     "score": 0.0237
+    },
+    {
+     "id": "place:annapurna",
+     "score": 0.0163
+    },
+    {
+     "id": "place:temple",
+     "score": 0.0118
+    }
+   ]
+  },
+  "nearest_entrance_id": "arrivals:sunrise-tower-b",
+  "accessible_entrance_id": "arrivals:sunrise-tower-b",
+  "learned_door": {
+   "position": [
+    73.2015552,
+    22.3003305
+   ],
+   "uncertainty_m": 4.5,
+   "trips": 4
+  },
+  "alternatives": [
+   {
+    "position": [
+     73.2015552,
+     22.3003305
+    ],
+    "source": "past_arrivals",
+    "entrance_id": null,
+    "uncertainty_m": 4.5
+   },
+   {
+    "position": [
+     73.2015552,
+     22.3003597
+    ],
+    "source": "mapped",
+    "entrance_id": "gate:sunrise-main",
+    "uncertainty_m": null
+   },
+   {
+    "position": [
+     73.2027216,
+     22.301349
+    ],
+    "source": "mapped",
+    "entrance_id": "gate:sunrise-side",
+    "uncertainty_m": null
+   }
+  ]
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2015747,
+      22.2997302
+     ]
+    },
+    "properties": {
+     "role": "original_pin",
+     "accuracy_m": 9.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        73.2013803,
+        22.3014839
+       ],
+       [
+        73.2017302,
+        22.3014839
+       ],
+       [
+        73.2017302,
+        22.3016817
+       ],
+       [
+        73.2013803,
+        22.3016817
+       ],
+       [
+        73.2013803,
+        22.3014839
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "role": "destination",
+     "destination_id": "sunrise-tower-b"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2015552,
+      22.3003305
+     ]
+    },
+    "properties": {
+     "role": "alternative_pin",
+     "source": "past_arrivals"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2015552,
+      22.3003597
+     ]
+    },
+    "properties": {
+     "role": "alternative_pin",
+     "source": "mapped"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2027216,
+      22.301349
+     ]
+    },
+    "properties": {
+     "role": "alternative_pin",
+     "source": "mapped"
+    }
+   }
+  ]
+ },
+ "warnings": [
+  "The probability is tuned on simulated pins, not field data"
+ ],
+ "provenance": {
+  "dataset_id": "synthetic_town",
+  "dataset_version": "1.0.0",
+  "evidence": "synthetic",
+  "created_at": "2026-11-30T18:30:00+00:00",
+  "attribution": "OpenTrace ML contributors",
+  "sources": [
+   {
+    "name": "OpenTrace ML synthetic town",
+    "version": "1",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "operation": "validate_pin",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}

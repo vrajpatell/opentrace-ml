@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/process_trace.schema.json",
+  "title": "OpenTrace ML fieldkit contract 1.0: process_trace",
+  "description": "Smooth and map-match a finished trace. Needs consent for trace_processing. Gaps are reported, never filled.",
+  "$defs": {
+    "request": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/request"
+        },
+        {
+          "properties": {
+            "operation": {
+              "const": "process_trace"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fixes",
+                "consent"
+              ],
+              "properties": {
+                "fixes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/fix"
+                  },
+                  "minItems": 2,
+                  "maxItems": 20000
+                },
+                "consent": {
+                  "$ref": "common.schema.json#/$defs/consent"
+                }
+              }
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "vehicle": {
+                  "$ref": "common.schema.json#/$defs/vehicle"
+                },
+                "method": {
+                  "enum": [
+                    "raw",
+                    "kalman",
+                    "adaptive"
+                  ]
+                },
+                "match": {
+                  "type": "boolean"
+                },
+                "now": {
+                  "anyOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/timestamp",
+                      "description": "Decision time. The current time when absent."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "inputs"
+          ]
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "fixes_received",
+        "fixes_used",
+        "fixes_downweighted",
+        "segments",
+        "gaps",
+        "observed_distance_m",
+        "median_uncertainty_m",
+        "matched_fixes",
+        "matched_streets"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "raw",
+            "kalman",
+            "adaptive"
+          ]
+        },
+        "fixes_received": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixes_used": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixes_downweighted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "segments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "from",
+              "to",
+              "duration_s"
+            ],
+            "properties": {
+              "from": {
+                "$ref": "common.schema.json#/$defs/timestamp"
+              },
+              "to": {
+                "$ref": "common.schema.json#/$defs/timestamp"
+              },
+              "duration_s": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "observed_distance_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "median_uncertainty_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "matched_fixes": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "matched_streets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "response": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/response"
+        },
+        {
+          "anyOf": [
+            {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/data"
+                }
+              }
+            },
+            {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unavailable",
+                    "error"
+                  ]
+                },
+                "data": {
+                  "$ref": "common.schema.json#/$defs/failure"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

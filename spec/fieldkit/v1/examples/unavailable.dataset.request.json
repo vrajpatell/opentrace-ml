@@ -1,0 +1,9 @@
+{
+ "schema_version": "1.0",
+ "operation": "validate_pin",
+ "dataset_id": "ahmedabad_city",
+ "inputs": {},
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

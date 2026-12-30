@@ -1,0 +1,141 @@
+{
+ "schema_version": "1.0",
+ "status": "ok",
+ "data": {
+  "decision": "confirmed",
+  "selected_id": "gate:sunrise-main",
+  "suggested_id": "gate:sunrise-main",
+  "reasons": [
+   "only_reachable_entrance"
+  ],
+  "ranker": "baseline",
+  "destination": {
+   "destination_id": "sunrise-tower-b",
+   "level": "building",
+   "name": null,
+   "compound_id": "compound:gate:sunrise-main"
+  },
+  "address": null,
+  "entrances": [
+   {
+    "entrance_id": "gate:sunrise-main",
+    "name": "Gate 1",
+    "source": "mapped",
+    "state": "feasible",
+    "rank": 1,
+    "position": [
+     73.2015552,
+     22.3003597
+    ],
+    "reasons": [],
+    "score": 0.5676,
+    "probability": null,
+    "ride_m": 566.0,
+    "walk_m": 110.0
+   },
+   {
+    "entrance_id": "gate:sunrise-side",
+    "name": "Gate 2",
+    "source": "mapped",
+    "state": "eliminated",
+    "rank": null,
+    "position": [
+     73.2027216,
+     22.301349
+    ],
+    "reasons": [
+     "no_vehicle_route"
+    ],
+    "score": null,
+    "probability": null,
+    "ride_m": null,
+    "walk_m": null
+   }
+  ]
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        73.2013803,
+        22.3014839
+       ],
+       [
+        73.2017302,
+        22.3014839
+       ],
+       [
+        73.2017302,
+        22.3016817
+       ],
+       [
+        73.2013803,
+        22.3016817
+       ],
+       [
+        73.2013803,
+        22.3014839
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "role": "destination",
+     "destination_id": "sunrise-tower-b"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2015552,
+      22.3003597
+     ]
+    },
+    "properties": {
+     "role": "entrance",
+     "entrance_id": "gate:sunrise-main"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2027216,
+      22.301349
+     ]
+    },
+    "properties": {
+     "role": "entrance",
+     "entrance_id": "gate:sunrise-side"
+    }
+   }
+  ]
+ },
+ "warnings": [],
+ "provenance": {
+  "dataset_id": "synthetic_town",
+  "dataset_version": "1.0.0",
+  "evidence": "synthetic",
+  "created_at": "2026-11-30T18:30:00+00:00",
+  "attribution": "OpenTrace ML contributors",
+  "sources": [
+   {
+    "name": "OpenTrace ML synthetic town",
+    "version": "1",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "operation": "rank_entrances",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}

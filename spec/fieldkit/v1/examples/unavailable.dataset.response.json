@@ -1,0 +1,15 @@
+{
+ "schema_version": "1.0",
+ "status": "unavailable",
+ "data": {
+  "code": "dataset_unavailable",
+  "message": "Dataset 'ahmedabad_city' is not installed; see docs/FIELDKIT.md"
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": []
+ },
+ "warnings": [],
+ "provenance": {},
+ "metrics": {}
+}

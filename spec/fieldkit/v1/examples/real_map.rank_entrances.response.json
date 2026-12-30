@@ -1,0 +1,152 @@
+{
+ "schema_version": "1.0",
+ "status": "needs_confirmation",
+ "data": {
+  "decision": "needs_confirmation",
+  "selected_id": null,
+  "suggested_id": "gate:n11820485091",
+  "reasons": [
+   "route_needs_confirmation"
+  ],
+  "ranker": "baseline",
+  "destination": {
+   "destination_id": "0596ae04-f4ed-4001-8cc9-35cb8e8c83e0",
+   "level": "building",
+   "name": null,
+   "compound_id": "compound:gate:n11820485091"
+  },
+  "address": null,
+  "entrances": [
+   {
+    "entrance_id": "gate:n11820485091",
+    "name": null,
+    "source": "mapped",
+    "state": "unconfirmed",
+    "rank": 1,
+    "position": [
+     73.1386575,
+     22.3211437
+    ],
+    "reasons": [
+     "stopping_not_verified",
+     "route_needs_confirmation",
+     "access_not_recorded"
+    ],
+    "score": 0.5813,
+    "probability": null,
+    "ride_m": 1719.3,
+    "walk_m": 158.5
+   },
+   {
+    "entrance_id": "gate:n11820485092",
+    "name": null,
+    "source": "mapped",
+    "state": "unconfirmed",
+    "rank": 2,
+    "position": [
+     73.1397645,
+     22.3221782
+    ],
+    "reasons": [
+     "stopping_not_verified",
+     "route_needs_confirmation",
+     "access_not_recorded"
+    ],
+    "score": 0.4941,
+    "probability": null,
+    "ride_m": 1960.6,
+    "walk_m": 223.2
+   }
+  ]
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        73.139171,
+        22.3219314
+       ],
+       [
+        73.1391985,
+        22.32181
+       ],
+       [
+        73.1392994,
+        22.3218296
+       ],
+       [
+        73.1392719,
+        22.321951
+       ],
+       [
+        73.139171,
+        22.3219314
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "role": "destination",
+     "destination_id": "0596ae04-f4ed-4001-8cc9-35cb8e8c83e0"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.1386575,
+      22.3211437
+     ]
+    },
+    "properties": {
+     "role": "entrance",
+     "entrance_id": "gate:n11820485091"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.1397645,
+      22.3221782
+     ]
+    },
+    "properties": {
+     "role": "entrance",
+     "entrance_id": "gate:n11820485092"
+    }
+   }
+  ]
+ },
+ "warnings": [],
+ "provenance": {
+  "dataset_id": "vadodara_demo",
+  "dataset_version": "2026-12-16.0+d5e46a02500c",
+  "evidence": "real_map",
+  "created_at": "2026-12-30T00:00:00+00:00",
+  "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; Overture Maps Foundation; Meta, Microsoft, Foursquare, AllThePlaces",
+  "sources": [
+   {
+    "name": "Overture Maps (transportation, buildings, base)",
+    "version": "2026-12-16.0",
+    "licence": "ODbL-1.0"
+   },
+   {
+    "name": "Overture Maps (places)",
+    "version": "2026-12-16.0",
+    "licence": "CDLA-Permissive-2.0 AND Apache-2.0 AND CC0-1.0"
+   }
+  ],
+  "operation": "rank_entrances",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}
