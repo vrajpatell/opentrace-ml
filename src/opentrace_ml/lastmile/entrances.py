@@ -257,7 +257,9 @@ def _assess(
     profile: VehicleProfile,
     depart_at: datetime,
     stale_after: timedelta,
+    vehicle: RoutePath | None = None,
 ) -> EntranceAssessment:
+    """Check one entrance at the arrival time of ``vehicle``, or of the shortest ride."""
     reasons: list[ReasonCode] = []
     if entrance.source is EntranceSource.HISTORICAL:
         # Past arrivals show where riders stopped, not that they may enter.
@@ -270,8 +272,8 @@ def _assess(
     def eliminated(*why: ReasonCode) -> EntranceAssessment:
         return EntranceAssessment(entrance.entrance_id, EntranceState.ELIMINATED, why)
 
-    search = router.route(origins, entrance.approaches, profile, depart_at=depart_at)
-    vehicle = search.path
+    if vehicle is None:
+        vehicle = router.route(origins, entrance.approaches, profile, depart_at=depart_at).path
     if vehicle is None:
         vehicle = router.route(
             origins, entrance.approaches, profile, depart_at=depart_at, allow_unknown=True
@@ -309,6 +311,28 @@ def _assess(
         target,
         missed,
     )
+
+
+def assess_by_road(
+    router: LastMileRouter,
+    entrance: Entrance,
+    chosen: EntranceAssessment,
+    road: RoutePath,
+    *,
+    walk_targets: Sequence[str],
+    profile: VehicleProfile,
+    depart_at: datetime,
+    policy: EntrancePolicy | None = None,
+) -> EntranceAssessment | None:
+    """Assess ``chosen`` again for arriving by ``road``; ``None`` if that is worse.
+
+    Opening hours, the gate and the walk depend on when the rider arrives, so
+    evidence gathered for one road cannot be reused for a longer one.
+    """
+    stale_after = timedelta(days=(policy or EntrancePolicy()).stale_after_days)
+    again = _assess(router, entrance, (), walk_targets, profile, depart_at, stale_after, road)
+    same = again.state is chosen.state and again.targets_missed <= chosen.targets_missed
+    return again if same else None
 
 
 def entrance_features(

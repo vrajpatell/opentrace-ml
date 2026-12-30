@@ -33,6 +33,7 @@ from .entrances import (
     EntranceDecision,
     EntrancePolicy,
     EntranceRanker,
+    assess_by_road,
     rank_entrances,
     resolve_pickup,
 )
@@ -415,14 +416,24 @@ def plan_last_mile(
 
     chosen = pickup_decision.selected
     if chosen is not None and chosen.vehicle_path is not None:
-        points = {e.entrance_id: e.approaches for e in pickup.entrances}[chosen.entrance_id]
-        pickup_path = _best(router, origins, points, profile, now, hazards, chosen.vehicle_path)
+        counter = next(
+            e for e in pickup.entrances
+            if (e.destination_id, e.entrance_id) == (pickup.destination_id, chosen.entrance_id)
+        )
+        pickup_path = chosen.vehicle_path
+        for road in _by_hazards(router, origins, counter, profile, now, hazards, pickup_path):
+            if assess_by_road(
+                router, counter, chosen, road,
+                walk_targets=(), profile=profile, depart_at=now, policy=entrance_policy,
+            ):
+                pickup_path = road
+                break
         geometry["to_pickup"] = router.geometry(pickup_path)
         leave_at = now + timedelta(seconds=pickup_path.assumed_duration_s + handling_s)
         last = pickup_path.portions[-1] if pickup_path.portions else None
         pickup_origin = (
             [EdgePoint(last.edge_id, last.end_m, pickup_path.edge_ids[:-1])] if last is not None
-            else [points[pickup_path.destination_index]]
+            else [counter.approaches[pickup_path.destination_index]]
         )
         if place_id is not None:
             address = dropoff.address or AddressParts("")
@@ -436,17 +447,29 @@ def plan_last_mile(
             _ask(decision, Question.CONFIRM_ENTRANCE_ACCESS, questions)
             gate = decision.selected
             if gate is not None and gate.vehicle_path is not None:
-                stops = {e.entrance_id: e.approaches for e in dropoff.entrances}[gate.entrance_id]
-                delivery_path = _best(
-                    router, pickup_origin, stops, profile, leave_at, hazards, gate.vehicle_path
+                door = next(
+                    e for e in dropoff.entrances
+                    if (e.destination_id, e.entrance_id) == (place_id, gate.entrance_id)
                 )
+                delivery_path, arrival = gate.vehicle_path, gate
+                for road in _by_hazards(
+                    router, pickup_origin, door, profile, leave_at, hazards, delivery_path
+                ):
+                    # The gate or the walk may have changed by the time a detour arrives.
+                    again = assess_by_road(
+                        router, door, gate, road, walk_targets=final_stop.target_nodes,
+                        profile=profile, depart_at=leave_at, policy=entrance_policy,
+                    )
+                    if again is not None:
+                        delivery_path, arrival = road, again
+                        break
                 geometry["delivery"] = router.geometry(delivery_path)
-                walking_path = gate.walk_path
+                walking_path = arrival.walk_path
                 if walking_path is not None:
                     geometry["walking"] = router.geometry(walking_path)
                     reasons.append(ReasonCode.WALKING_HANDOFF)
                 reasons.extend(final_stop.reasons)
-                if not final_stop.complete or gate.targets_missed:
+                if not final_stop.complete or arrival.targets_missed:
                     questions.append(Question.ASK_INTERNAL_DIRECTIONS)
 
     blocking = [q for q in questions if q is not Question.ASK_INTERNAL_DIRECTIONS]
@@ -466,20 +489,20 @@ def plan_last_mile(
     )
 
 
-def _best(
+def _by_hazards(
     router: LastMileRouter,
     origins: Sequence[Endpoint],
-    destinations: Sequence[EdgePoint],
+    entrance: Entrance,
     profile: VehicleProfile,
     depart_at: datetime,
     hazards: Sequence[RoadHazard],
     shortest: RoutePath,
-) -> RoutePath:
-    """The shortest path, or a permitted alternative when hazards make it better."""
+) -> list[RoutePath]:
+    """Permitted roads to ``entrance``, best first once hazards are counted."""
     if not hazards or shortest.distance_m == 0:
-        return shortest
-    paths = router.alternatives(origins, destinations, profile, depart_at=depart_at)
-    return rank_routes(router.network, paths, at=depart_at, hazards=hazards)[0].path
+        return []
+    paths = router.alternatives(origins, entrance.approaches, profile, depart_at=depart_at)
+    return [r.path for r in rank_routes(router.network, paths, at=depart_at, hazards=hazards)]
 
 
 def _ask(decision: EntranceDecision, question: Question, questions: list[Question]) -> None:

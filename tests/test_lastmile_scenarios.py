@@ -13,18 +13,37 @@ import re
 import socket
 import subprocess
 import sys
+from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
 
+from opentrace_ml import RoadEdge, RoadHazard
 from opentrace_ml.cli import _LASTMILE_SCENARIOS, main
 from opentrace_ml.lastmile import (
     SCOOTER,
+    Barrier,
+    BuildingDirectory,
+    BuildingRecord,
     DecisionStatus,
+    EdgePoint,
+    EdgeRules,
+    Entrance,
+    EntranceSource,
+    HandoffRule,
     LastMileRouter,
+    LocationObservation,
+    ObservationSource,
+    OpenWindow,
     PinStatus,
+    Purpose,
     Question,
     ReasonCode,
+    RestrictedNetwork,
+    StopRequest,
+    WeeklySchedule,
+    parse_address,
     plan_last_mile,
 )
 from opentrace_ml.lastmile.demo import format_demo, run_demo
@@ -34,6 +53,7 @@ from opentrace_ml.lastmile.synthetic import (
     CONFLICTING_ADDRESS,
     DEMO_NOW,
     SCENARIOS,
+    at,
     build_network,
     build_scenario,
 )
@@ -295,3 +315,79 @@ def test_the_quick_benchmark_runs(tmp_path):
     result = json.loads(report.read_text(encoding="utf-8"))
     assert result["routing"]["prohibited_traversals"] == 0
     assert "Synthetic data only" in result["statement"]
+
+
+# A short road with potholes and a clear detour lead to one gate with a walk behind it.
+START, SHOP, GATE = at(-10, 0), at(0, 0), at(400, 0)
+
+
+def detour_plan(*, potholes=True, gate="24:00", lift="24:00", counter="24:00"):
+    """The rider leaves the shop at 12:56:20: the short road takes 80 s, the long one 240 s.
+
+    Anything that shuts at 13:00 is therefore open for the first and shut for the second.
+    """
+    def daily(end):
+        return WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", end),))
+
+    now = DEMO_NOW - timedelta(seconds=220)
+    ride_rule = {"motorcycle": "allowed"}
+    walk_rule = {"pedestrian": "allowed"}
+    network = RestrictedNetwork(
+        [
+            RoadEdge("start", "s", "a", (at(-20, 0), at(10, 0))),
+            RoadEdge("short", "a", "b", (at(10, 0), at(390, 0))),
+            RoadEdge("long", "a", "b", (at(10, 0), at(10, 400), at(390, 400), at(390, 0))),
+            RoadEdge("end", "b", "e", (at(390, 0), at(420, 0))),
+            RoadEdge("through-gate", "w", "x", (at(400, 2), at(400, 10))),
+            RoadEdge("lift", "x", "door", (at(400, 10), at(400, 20))),
+            RoadEdge("stairs", "x", "door", (at(400, 10), at(420, 15), at(400, 20))),
+        ],
+        [EdgeRules(e, access=ride_rule) for e in ("start", "short", "long", "end")]
+        + [EdgeRules(e, access=walk_rule) for e in ("through-gate", "lift", "stairs")],
+        barriers=[
+            Barrier("g", ("through-gate",), daily(gate)), Barrier("l", ("lift",), daily(lift)),
+        ],
+        graph_version="detour/1", provenance="test", turn_data_complete=True,
+    )
+    seen = {"source": EntranceSource.AUTHORIZED, "observed_at": DEMO_NOW - timedelta(days=1),
+            "stopping": "allowed"}
+    shop = Entrance("counter", "shop", *SHOP, {Purpose.PICKUP}, (EdgePoint("start", 20.0),), **seen)
+    gate = Entrance("gate", "home", *GATE, {Purpose.DELIVERY}, (EdgePoint("end", 10.0),),
+                    walk_node="w", entry_edge_id="through-gate", hours=daily(counter), **seen)
+    directory = BuildingDirectory([
+        BuildingRecord("home-a", "home", "A", HandoffRule.LOBBY, True, "test", lobby_node="door")
+    ])
+    pin = LocationObservation(*SHOP, 5.0, now, ObservationSource.DEVICE_GPS, heading_deg=90)
+    middle = [RoadHazard("D40", *at(x, 0), 3, 3, 0.9, 0.8, 0.0, 9.0) for x in (150, 200, 250)]
+    return plan_last_mile(
+        network, rider=replace(pin, latitude=START[0], longitude=START[1]), pickup=StopRequest(pin, (shop,), "shop"),
+        dropoff=StopRequest(replace(pin, latitude=GATE[0], longitude=GATE[1]), (gate,), "home",
+                            parse_address("Tower A")),
+        now=now, directory=directory, handling_s=0.0,
+        hazards=middle if potholes else (),
+    )
+
+
+def test_hazards_send_the_rider_round_while_the_gate_stays_open():
+    short = detour_plan(potholes=False)
+    assert short.delivery_path.edge_ids == ("start", "short", "end")
+    assert short.delivery_path.assumed_duration_s == pytest.approx(80, abs=1)
+    plan = detour_plan()
+    assert plan.delivery_path.edge_ids == ("start", "long", "end")
+    assert plan.delivery_path.assumed_duration_s == pytest.approx(240, abs=1)
+    assert plan.walking_path.edge_ids == ("through-gate", "lift")
+    assert plan.status is DecisionStatus.CONFIRMED
+
+
+@pytest.mark.parametrize("shuts", ["gate", "counter"])
+def test_a_detour_is_not_taken_when_the_gate_shuts_before_it_arrives(shuts):
+    """Regression: the gate was checked for the short road, then the long one was used."""
+    plan = detour_plan(**{shuts: "13:00"})
+    assert plan.status is DecisionStatus.CONFIRMED
+    assert plan.delivery_path.edge_ids == ("start", "short", "end")
+
+
+def test_the_walk_is_checked_for_the_arrival_time_of_the_road_taken():
+    plan = detour_plan(lift="13:00")
+    assert plan.delivery_path.edge_ids == ("start", "long", "end")
+    assert plan.walking_path.edge_ids == ("through-gate", "stairs")
