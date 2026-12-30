@@ -190,10 +190,7 @@
   ]
  },
  "warnings": [
-  {
-   "code": "simulated_model",
-   "message": "The probability is tuned on simulated pins, not field data"
-  }
+  "The probability is tuned on simulated pins, not field data"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

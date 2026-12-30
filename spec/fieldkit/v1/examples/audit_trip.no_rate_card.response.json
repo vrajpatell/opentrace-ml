@@ -83,14 +83,8 @@
   "features": []
  },
  "warnings": [
-  {
-   "code": "no_payout_policy",
-   "message": "Without the rate card no expected payout is given"
-  },
-  {
-   "code": "difference_is_not_proof",
-   "message": "A difference is a question for support, not evidence of wrongdoing"
-  }
+  "Without the rate card no expected payout is given",
+  "A difference is a question for support, not evidence of wrongdoing"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

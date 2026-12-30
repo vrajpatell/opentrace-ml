@@ -69,7 +69,7 @@ with their exact responses. CI checks that schemas, examples and code agree.
 
 Positions are WGS84 `[longitude, latitude]`, distances metres, durations seconds, money
 whole paise, and times ISO 8601 with an offset. `null` means *not known* and is never
-zero. Show `provenance.attribution` next to every map. Durations come from a fixed speed
+zero. `warnings` holds plain sentences to show. Show `provenance.attribution` next to every map. Durations come from a fixed speed
 and are not arrival times. `options.now` fixes the clock for tests.
 
 IDs come from the dataset: buildings and compounds from `rank_entrances` or your own

@@ -13,10 +13,7 @@
   "features": []
  },
  "warnings": [
-  {
-   "code": "simulated_events",
-   "message": "Deliveries are simulated; this is not field accuracy"
-  }
+  "Deliveries are simulated; this is not field accuracy"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

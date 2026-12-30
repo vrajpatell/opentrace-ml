@@ -500,10 +500,7 @@
   ]
  },
  "warnings": [
-  {
-   "code": "missing_intervals",
-   "message": "Movement during gaps is unknown and was not filled in"
-  }
+  "Movement during gaps is unknown and was not filled in"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

@@ -791,18 +791,9 @@
   ]
  },
  "warnings": [
-  {
-   "code": "duration_is_assumed",
-   "message": "Durations use a fixed speed and are not arrival times"
-  },
-  {
-   "code": "turn_data_incomplete",
-   "message": "Turn bans are only partly mapped; obey road signs"
-  },
-  {
-   "code": "assumed_public_roads",
-   "message": "Some roads carry no access tag and are treated as public by their class"
-  }
+  "Durations use a fixed speed and are not arrival times",
+  "Turn bans are only partly mapped; obey road signs",
+  "Some roads carry no access tag and are treated as public by their class"
  ],
  "provenance": {
   "dataset_id": "vadodara_demo",

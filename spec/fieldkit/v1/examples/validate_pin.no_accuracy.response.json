@@ -128,14 +128,8 @@
   ]
  },
  "warnings": [
-  {
-   "code": "accuracy_not_stated",
-   "message": "The pin has no accuracy, so several were assumed"
-  },
-  {
-   "code": "simulated_model",
-   "message": "The probability is tuned on simulated pins, not field data"
-  }
+  "The pin has no accuracy, so several were assumed",
+  "The probability is tuned on simulated pins, not field data"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

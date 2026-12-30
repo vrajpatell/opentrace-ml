@@ -101,13 +101,13 @@ class _Answer:
     status: str
     data: dict[str, object]
     features: list[dict[str, object]] = field(default_factory=list)
-    warnings: list[dict[str, str]] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
     metrics: dict[str, object] = field(default_factory=dict)
     notes: dict[str, object] = field(default_factory=dict)
 
-    def warn(self, code: str, message: str) -> None:
-        if all(w["code"] != code for w in self.warnings):
-            self.warnings.append({"code": code, "message": message})
+    def warn(self, message: str) -> None:
+        if message not in self.warnings:
+            self.warnings.append(message)
 
 
 @dataclass(frozen=True)
@@ -467,8 +467,8 @@ def _validate_pin(call: _Call) -> _Answer:
         ),
     ]
     if not stated:
-        answer.warn("accuracy_not_stated", "The pin has no accuracy, so several were assumed")
-    answer.warn("simulated_model", "The probability is tuned on simulated pins, not field data")
+        answer.warn("The pin has no accuracy, so several were assumed")
+    answer.warn("The probability is tuned on simulated pins, not field data")
     return answer
 
 
@@ -572,9 +572,9 @@ def _rank_entrances(call: _Call) -> _Answer:
         for e in by_id.values()
     ]
     if conflict:
-        answer.warn("address_names_other_place", "The address and destination_id disagree")
+        answer.warn("The address and destination_id disagree")
     if any(k.startswith("side:") for k in by_id):
-        answer.warn("no_mapped_entrance", "No gate or door is mapped; street sides are guesses")
+        answer.warn("No gate or door is mapped; street sides are guesses")
     return answer
 
 
@@ -720,12 +720,11 @@ def _plan_route(call: _Call) -> _Answer:
         _point((origin.latitude, origin.longitude), role="origin"),
         *(_point(p, role="stop") for p in plan.ends), *plan.lines,
     ]
-    answer.warn("duration_is_assumed", "Durations use a fixed speed and are not arrival times")
+    answer.warn("Durations use a fixed speed and are not arrival times")
     if "check_turn_signs" in questions:
-        answer.warn("turn_data_incomplete", "Turn bans are only partly mapped; obey road signs")
+        answer.warn("Turn bans are only partly mapped; obey road signs")
     if any(leg["permission_basis_m"].get("class_default") for leg in plan.legs):
         answer.warn(
-            "assumed_public_roads",
             "Some roads carry no access tag and are treated as public by their class",
         )
     return answer
@@ -781,9 +780,9 @@ def _process_trace(call: _Call) -> _Answer:
         for m in matched
     ]
     if gaps:
-        answer.warn("missing_intervals", "Movement during gaps is unknown and was not filled in")
+        answer.warn("Movement during gaps is unknown and was not filled in")
     if local is None:
-        answer.warn("no_roads_nearby", "No mapped road lies near this trace")
+        answer.warn("No mapped road lies near this trace")
     return answer
 
 
@@ -844,10 +843,9 @@ def _audit_trip(call: _Call) -> _Answer:
         "audit": document, "payout": None if payout is None else jsonable(payout),
     })
     if call.inputs.get("payout_policy") is None:
-        answer.warn("no_payout_policy", "Without the rate card no expected payout is given")
+        answer.warn("Without the rate card no expected payout is given")
     answer.warn(
-        "difference_is_not_proof",
-        "A difference is a question for support, not evidence of wrongdoing",
+            "A difference is a question for support, not evidence of wrongdoing",
     )
     return answer
 
@@ -864,7 +862,7 @@ def _benchmark(call: _Call) -> _Answer:
         "suite": suite, "cases": cases, "seed": seed,
         "evidence": call.dataset.manifest.evidence, "simulated_events": True,
     }, metrics=result)
-    answer.warn("simulated_events", "Deliveries are simulated; this is not field accuracy")
+    answer.warn("Deliveries are simulated; this is not field accuracy")
     return answer
 
 
