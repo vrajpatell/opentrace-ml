@@ -230,7 +230,6 @@ def match_to_roads(
         middle = float(np.median([p.uncertainty_m for p in points])) / RADIUS_68_OVER_SIGMA
         sigma_m = min(20.0, max(4.0, middle * 2))
     matcher = HMMMapMatcher(network.matching_network(profile), sigma_m=sigma_m, beta_m=5.0)
-    start = fixes[points[0].index].observed_at
     found = []
     segments = sorted({p.segment for p in points})
     for segment in segments:
@@ -244,6 +243,8 @@ def match_to_roads(
                 kept.append(p)
         if len(kept) < 2:
             continue
+        # A prepared trace counts time from its own first point, so each segment does too.
+        start = fixes[kept[0].index].observed_at
         times = {
             (fixes[p.index].observed_at - start).total_seconds(): p.index for p in kept
         }

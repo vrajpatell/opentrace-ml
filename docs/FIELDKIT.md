@@ -151,7 +151,9 @@ aliases. A tie or a weak match stays unresolved.
 
 **Traces.** The smoother learns from the trace how far the stated accuracy can be
 trusted, gives jumps little weight, and then uses the existing HMM matcher. Gaps are
-reported and never filled.
+reported and never filled. In `geojson`, each `smoothed_trace` line lists the `fixes` its
+positions belong to and their `uncertainty_m`; `matched_point` features carry the same
+`fix` number.
 
 ## Field trips are personal data
 

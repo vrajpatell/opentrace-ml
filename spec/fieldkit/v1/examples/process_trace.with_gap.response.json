@@ -16,8 +16,9 @@
   ],
   "observed_distance_m": 1007.2,
   "median_uncertainty_m": 4.1,
-  "matched_fixes": 20,
+  "matched_fixes": 37,
   "matched_streets": [
+   "East Road",
    "Mill Lane",
    "Station Road"
   ]
@@ -114,7 +115,51 @@
     },
     "properties": {
      "role": "smoothed_trace",
-     "segment": 0
+     "segment": 0,
+     "fixes": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+     ],
+     "uncertainty_m": [
+      4.9,
+      4.2,
+      4.1,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.0,
+      4.1,
+      4.2,
+      4.9
+     ]
     }
    },
    {
@@ -194,7 +239,45 @@
     },
     "properties": {
      "role": "smoothed_trace",
-     "segment": 1
+     "segment": 1,
+     "fixes": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+     ],
+     "uncertainty_m": [
+      5.0,
+      4.2,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.1,
+      4.2,
+      5.0
+     ]
     }
    },
    {
@@ -495,6 +578,261 @@
      "role": "matched_point",
      "fix": 19,
      "confidence": 0.979
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2066316,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 20,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.206896,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 21,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2071892,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 22,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2074885,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 23,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2078046,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 24,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2080785,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 25,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2083745,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 26,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.20862,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 27,
+     "confidence": 0.987
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2998184
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 28,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2995393
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 29,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2992398
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 30,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2990057
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 31,
+     "confidence": 0.995
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.298763
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 32,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2984955
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 33,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2982581
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 34,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2980081
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 35,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2087482,
+      22.2977978
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 36,
+     "confidence": 0.704
     }
    }
   ]

@@ -770,8 +770,11 @@ def _process_trace(call: _Call) -> _Answer:
         }),
     })
     for segment in segments:
-        line = _line([(p.latitude, p.longitude) for p in points if p.segment == segment],
-                     role="smoothed_trace", segment=segment)
+        own = [p for p in points if p.segment == segment]
+        # One entry per position of the line, so a player can show each fix in time.
+        line = _line([(p.latitude, p.longitude) for p in own], role="smoothed_trace",
+                     segment=segment, fixes=[p.index for p in own],
+                     uncertainty_m=[round(p.uncertainty_m, 1) for p in own])
         if line is not None:
             answer.features.append(line)
     answer.features += [
