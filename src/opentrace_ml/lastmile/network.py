@@ -317,18 +317,22 @@ class RestrictedNetwork:
             return ReasonCode.U_TURN_NOT_PERMITTED
         return self.turn_table(vehicle).violation(history, following)
 
+    def matchable_edges(self, profile: VehicleProfile) -> list[RoadEdge]:
+        """Edges :meth:`matching_network` would hold; possibly none."""
+        return [
+            edge
+            for edge_id, edge in self.edges.items()
+            if self.mapped_access(edge_id, profile)[0] is not Access.PROHIBITED
+            and edge.length_m > 0
+        ]
+
     def matching_network(self, profile: VehicleProfile) -> RoadNetwork:
         """Edges not prohibited for ``profile``, for :class:`HMMMapMatcher`.
 
         Keeping *unknown* edges matters: matching describes where a rider went,
         and says nothing about whether they were allowed to.
         """
-        return RoadNetwork(
-            edge
-            for edge_id, edge in self.edges.items()
-            if self.mapped_access(edge_id, profile)[0] is not Access.PROHIBITED
-            and edge.length_m > 0
-        )
+        return RoadNetwork(self.matchable_edges(profile))
 
     def crossings_without_junction(self) -> list[tuple[str, str]]:
         """Edge pairs that cross on the map without sharing a node.

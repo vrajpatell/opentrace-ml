@@ -167,6 +167,7 @@ class ReasonCode(Code):
     NO_OBSERVATIONS = "no_observations"
     MISSING_INTERVALS = "missing_intervals"
     COVERAGE_INSUFFICIENT = "coverage_insufficient"
+    MATCHING_INCOMPLETE = "matching_incomplete"
     LEG_UNCLASSIFIED = "leg_unclassified"
     POLICY_MISSING = "policy_missing"
     POLICY_NOT_EFFECTIVE = "policy_not_effective"

@@ -414,7 +414,16 @@ def _audited_distance(
     if duration <= 0 or observed / duration < policy.minimum_coverage:
         problems.append(ReasonCode.COVERAGE_INSUFFICIENT)
     if policy.distance_basis is DistanceBasis.MATCHED_NETWORK:
-        if any(leg.matched_m is None for leg in legs):
+        # Travel off the network is unknown distance, not zero. A recording gap has its
+        # own reason, so then judge matching by the part that was recorded.
+        enough = ReasonCode.COVERAGE_INSUFFICIENT not in problems
+        matched = sum(leg.matched_s for leg in legs)
+        if (
+            ReasonCode.MATCHING_INCOMPLETE in audit.reasons
+            and matched < policy.minimum_coverage * (duration if enough else observed)
+        ):
+            problems.append(ReasonCode.MATCHING_INCOMPLETE)
+        if all(leg.matched_m is None for leg in legs):
             problems.append(ReasonCode.DISTANCE_MISSING)
             return None, 0.0, problems
         value = sum(leg.matched_m or 0.0 for leg in legs)

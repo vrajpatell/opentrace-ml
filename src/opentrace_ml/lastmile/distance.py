@@ -12,7 +12,8 @@ import heapq
 import math
 import secrets
 import statistics
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from bisect import bisect_right
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from itertools import groupby, pairwise
@@ -22,7 +23,7 @@ from ..hmm_matching import HMMMapMatcher, RoadEdge, RoadNetwork
 from ..map_matching import MapMatchObservation
 from ..models import GeoPoint
 from ..trace import PreparedTrace, PreparedTraceSegments, TraceCleaningConfig, prepare_trace
-from ._geometry import to_xy
+from ._geometry import LatLon, to_xy
 from .contracts import (
     PEDESTRIAN,
     RADIUS_68_OVER_SIGMA,
@@ -92,11 +93,19 @@ class MissingInterval:
 
 @dataclass(frozen=True, slots=True)
 class LegDistance:
+    """Distance of one leg.
+
+    ``matched_m`` covers only the ``matched_s`` seconds that could be placed on the
+    network, and is ``None`` if there were none. ``uncertainty_m`` includes not
+    knowing where the rider was when the leg began or ended.
+    """
+
     kind: LegKind
     duration_s: float
     observed_s: float
     cleaned_m: float
     matched_m: float | None
+    matched_s: float
     uncertainty_m: float
 
 
@@ -124,7 +133,8 @@ class DistanceAudit:
 
     ``raw_gps_m`` joins every received fix, including jumps, and only shows how
     much cleaning changed. ``cleaned_m`` is the distance the fixes support.
-    ``matched_m`` follows directed road edges and includes ``matched_inferred_m``.
+    ``matched_m`` follows directed road edges and includes ``matched_inferred_m``. It
+    leaves out travel off the network, so compare ``matched_s`` with ``observed_s``.
     ``uncertainty_m`` describes measurement noise, not missing intervals.
     """
 
@@ -135,6 +145,7 @@ class DistanceAudit:
     cleaned_m: float
     matched_m: float | None
     matched_inferred_m: float | None
+    matched_s: float
     uncertainty_m: float
     duration_s: float
     observed_s: float
@@ -293,12 +304,76 @@ def _segments(fixes: list[_Fix], config: AuditConfig) -> tuple[list[PreparedTrac
 
 
 class _LegTotals:
-    def __init__(self, leg: TripLeg | None, start: datetime, matched: bool) -> None:
+    def __init__(self, leg: TripLeg | None, start: datetime) -> None:
         self.leg = leg
         self.start = (leg.start - start).total_seconds() if leg else 0.0
         self.end = (leg.end - start).total_seconds() if leg else 0.0
         self.observed = self.cleaned = self.variance = 0.0
-        self.matched = 0.0 if matched else None
+        self.matched = self.matched_s = 0.0
+        #: Doubt about the split between legs; it cancels out in the trip total.
+        self.shared = 0.0
+
+
+class _Legs:
+    """Assigns times, and movement that spans a boundary, to the supplied legs."""
+
+    def __init__(self, legs: Sequence[TripLeg], start: datetime) -> None:
+        self.items = [_LegTotals(leg, start) for leg in legs]
+        self.other = _LegTotals(None, start)
+        self.cuts = sorted({t for item in self.items for t in (item.start, item.end)})
+
+    def at(self, seconds: float) -> _LegTotals:
+        for item in self.items:
+            if item.start <= seconds <= item.end:
+                return item
+        return self.other
+
+    def spans(self, begin: float, end: float) -> list[tuple[_LegTotals, float, float]]:
+        """The legs between two times, each with its part of the interval."""
+        times = [begin, *(t for t in self.cuts if begin < t < end), end]
+        return [(self.at((a + b) / 2), a, b) for a, b in pairwise(times)]
+
+    def shares(
+        self, points: Sequence[GeoPoint], first: int, last: int
+    ) -> list[tuple[_LegTotals, float]]:
+        """Split the move between two fixes by where the rider was at each boundary.
+
+        Elapsed time would be wrong: after a long wait it would give the wait most of
+        the first metres ridden. The position at a boundary is interpolated between
+        the two fixes around it, only to divide a distance that was observed.
+        """
+        a, b = points[first], points[last]
+        spans = self.spans(a.timestamp_seconds, b.timestamp_seconds)
+        if len(spans) == 1:
+            return [(spans[0][0], 1.0)]
+        origin = (a.latitude, a.longitude)
+        east, north = to_xy((b.latitude, b.longitude), origin)
+        length = east**2 + north**2
+        shares, done = [], 0.0
+        for item, _, until in spans[:-1]:
+            reached = done
+            if length > 0:
+                x, y = to_xy(_position(points, first, last, until), origin)
+                reached = min(1.0, max(done, (x * east + y * north) / length))
+            shares.append((item, reached - done))
+            done = reached
+        return [*shares, (spans[-1][0], 1 - done)]
+
+
+def _around(points: Sequence[GeoPoint], first: int, last: int, seconds: float) -> int:
+    """Index of the last fix in ``[first, last)`` at or before ``seconds``."""
+    times = [p.timestamp_seconds for p in points[first:last]]
+    return first + bisect_right(times, seconds) - 1
+
+
+def _position(points: Sequence[GeoPoint], first: int, last: int, seconds: float) -> LatLon:
+    index = _around(points, first, last, seconds)
+    a, b = points[index], points[index + 1]
+    ratio = (seconds - a.timestamp_seconds) / (b.timestamp_seconds - a.timestamp_seconds)
+    return (
+        a.latitude + ratio * (b.latitude - a.latitude),
+        a.longitude + ratio * (b.longitude - a.longitude),
+    )
 
 
 def audit_distance(
@@ -342,14 +417,8 @@ def audit_distance(
     )
     segments, implausible = _segments(fixes, config)
     accuracy = {f.seconds: f.accuracy_m for f in fixes}
-    totals = [_LegTotals(leg, trip_start, network is not None) for leg in ordered]
-    other = _LegTotals(None, trip_start, network is not None)
-
-    def leg_at(seconds: float) -> _LegTotals:
-        for item in totals:
-            if item.start <= seconds <= item.end:
-                return item
-        return other
+    split = _Legs(ordered, trip_start)
+    totals, other = split.items, split.other
 
     observed = 0.0
     for segment in segments:
@@ -357,13 +426,13 @@ def audit_distance(
         observed += finish - begin
         for item in totals:
             item.observed += max(0.0, min(finish, item.end) - max(begin, item.start))
-        _add_cleaned(segment.points, accuracy, leg_at, config)
+        _add_cleaned(segment.points, accuracy, split, config)
     other.observed = observed - sum(item.observed for item in totals)
 
     portions: list[TravelledPortion] = []
     if network is not None and segments:
         noise = statistics.median(accuracy.values()) / RADIUS_68_OVER_SIGMA
-        portions = _match(segments, network, profile, noise, leg_at)
+        portions = _match(segments, network, profile, noise, split)
 
     missing = _missing(segments, trip_start, trip_end, config)
     reasons = []
@@ -375,24 +444,27 @@ def audit_distance(
     if unclassified > 1e-6:
         reasons.append(ReasonCode.LEG_UNCLASSIFIED)
     everything = [*totals, other]
+    matched_s = sum(i.matched_s for i in everything)
+    if network is not None and observed - matched_s > 1e-6:
+        reasons.append(ReasonCode.MATCHING_INCOMPLETE)
     return DistanceAudit(
         displayed_m=displayed_m,
         planned_m=planned_m,
         rerouted_m=rerouted,
         raw_gps_m=raw,
         cleaned_m=sum(i.cleaned for i in everything),
-        matched_m=None if network is None else sum(i.matched or 0.0 for i in everything),
-        matched_inferred_m=(
-            None if network is None else sum(p.length_m for p in portions if p.inferred)
-        ),
+        matched_m=sum(i.matched for i in everything) if matched_s else None,
+        matched_inferred_m=sum(p.length_m for p in portions if p.inferred) if matched_s else None,
+        matched_s=matched_s,
         uncertainty_m=math.sqrt(sum(i.variance for i in everything)),
         duration_s=duration,
         observed_s=observed,
         unclassified_s=max(0.0, unclassified),
         legs=tuple(
             LegDistance(
-                i.leg.kind, i.end - i.start, i.observed, i.cleaned, i.matched,
-                math.sqrt(i.variance),
+                i.leg.kind, i.end - i.start, i.observed, i.cleaned,
+                i.matched if i.matched_s else None, i.matched_s,
+                math.sqrt(i.variance + i.shared),
             )
             for i in totals
             if i.leg is not None
@@ -431,7 +503,7 @@ def _jitter(points: Sequence[GeoPoint]) -> float:
 def _add_cleaned(
     points: Sequence[GeoPoint],
     accuracy: Mapping[float, float],
-    leg_at: Callable[[float], _LegTotals],
+    split: _Legs,
     config: AuditConfig,
 ) -> None:
     """Sum steps larger than GPS noise, measured from the last counted position.
@@ -444,7 +516,18 @@ def _add_cleaned(
 
     The uncertainty propagates position noise through the summed length, then adds
     how much a straight step may cut a corner and any movement too small to count.
+    A leg that starts or ends between two fixes also carries doubt about how much of
+    that movement was its own: up to the whole step, taken as evenly likely.
     """
+    for cut in split.cuts:
+        if points[0].timestamp_seconds < cut < points[-1].timestamp_seconds:
+            index = _around(points, 0, len(points) - 1, cut)
+            before, after = points[index], points[index + 1]
+            if before.timestamp_seconds < cut:
+                doubt = haversine_distance_m(before, after) ** 2 / 12
+                sides = split.spans(before.timestamp_seconds, after.timestamp_seconds)
+                for item in {id(s[0]): s[0] for s in sides}.values():
+                    item.shared += doubt
 
     def per_axis(point: GeoPoint) -> float:
         return accuracy[point.timestamp_seconds] / RADIUS_68_OVER_SIGMA
@@ -456,10 +539,10 @@ def _add_cleaned(
         return step if step > max(config.min_step_m, noise) else 0.0
 
     jitter = _jitter(points)
-    anchor = points[0]
+    anchor, start = points[0], 0
     ahead = dict(pairwise(range(len(points))))
     for item, group in groupby(
-        range(1, len(points)), key=lambda i: leg_at(points[i].timestamp_seconds)
+        range(1, len(points)), key=lambda i: split.at(points[i].timestamp_seconds)
     ):
         variance, corner = 0.0, 0.0
         heading: tuple[float, float] = (0.0, 0.0)
@@ -473,7 +556,8 @@ def _add_cleaned(
             sigma = math.hypot(
                 min(jitter, per_axis(anchor)), min(jitter, per_axis(point))
             )
-            item.cleaned += step - sigma**2 / (2 * step)
+            for owner, share in split.shares(points, start, index):
+                owner.cleaned += share * (step - sigma**2 / (2 * step))
             east, north = to_xy(
                 (point.latitude, point.longitude), (anchor.latitude, anchor.longitude)
             )
@@ -482,7 +566,7 @@ def _add_cleaned(
             if heading != (0.0, 0.0):
                 corner += 0.1 * step * turned
             heading = (east / step, north / step)
-            anchor = point
+            anchor, start = point, index
         variance += per_axis(last) ** 2 + haversine_distance_m(anchor, last) ** 2
         item.variance += variance + corner**2
 
@@ -528,17 +612,24 @@ def _match(
     network: RestrictedNetwork,
     profile: VehicleProfile,
     noise_m: float,
-    leg_at: Callable[[float], _LegTotals],
+    split: _Legs,
 ) -> list[TravelledPortion]:
     """Map-match riding and walking stretches and total their edge portions."""
     sigma = min(15.0, max(3.0, noise_m))
-    matchers = {
-        walking: HMMMapMatcher(network.matching_network(mode), sigma_m=sigma, beta_m=5.0)
-        for walking, mode in ((False, profile), (True, PEDESTRIAN))
-    }
+    matchers: dict[bool, HMMMapMatcher | None] = {}
+
+    def matcher_for(on_foot: bool) -> HMMMapMatcher | None:
+        """Built when first needed; ``None`` if this mode has no edge at all."""
+        if on_foot not in matchers:
+            mode = PEDESTRIAN if on_foot else profile
+            matchers[on_foot] = (
+                HMMMapMatcher(network.matching_network(mode), sigma_m=sigma, beta_m=5.0)
+                if network.matchable_edges(mode) else None
+            )
+        return matchers[on_foot]
 
     def walking(point: GeoPoint) -> bool:
-        leg = leg_at(point.timestamp_seconds).leg
+        leg = split.at(point.timestamp_seconds).leg
         return leg is not None and leg.kind is LegKind.WALKING
 
     portions = []
@@ -550,13 +641,19 @@ def _match(
             previous = points[-1]
             if len(joined) < 2:
                 continue
-            joined = _thin(joined, 2 * sigma)
-            matcher = matchers[on_foot]
-            result = matcher.match(PreparedTrace(segment.trip_id, joined, segment.report))
-            for seconds, portion in _travelled(result.observations, matcher.network, sigma):
-                portions.append(portion)
-                item = leg_at(seconds)
-                item.matched = (item.matched or 0.0) + portion.length_m
+            matcher = matcher_for(on_foot)
+            if matcher is None:
+                continue
+            kept = _thin(joined, 2 * sigma)
+            index = {p.timestamp_seconds: i for i, p in enumerate(joined)}
+            result = matcher.match(PreparedTrace(segment.trip_id, kept, segment.report))
+            for begin, end, steps in _travelled(result.observations, matcher.network, sigma):
+                portions.extend(steps)
+                length = sum(p.length_m for p in steps)
+                for item, share in split.shares(joined, index[begin], index[end]):
+                    item.matched += share * length
+                for item, a, b in split.spans(begin, end):
+                    item.matched_s += b - a
     return portions
 
 
@@ -574,9 +671,11 @@ def _thin(points: tuple[GeoPoint, ...], spacing_m: float) -> tuple[GeoPoint, ...
 
 def _travelled(
     observations: Sequence[MapMatchObservation], network: RoadNetwork, sigma_m: float
-) -> Iterator[tuple[float, TravelledPortion]]:
+) -> Iterator[tuple[float, float, list[TravelledPortion]]]:
     """Turn matched points into directed edge portions, partial at both ends.
 
+    Yields the start, end and portions of each interval the network explains, with no
+    portions while standing still. Intervals it cannot explain are left out.
     A second lap adds its edges again. Small backward moves on an edge are noise:
     progress counts only past the furthest point reached.
     """
@@ -599,12 +698,14 @@ def _travelled(
         if current is None or last_point is None:
             current = (item.edge_id, offset)
         elif current[0] == item.edge_id:
-            if offset > current[1]:
-                yield seconds, TravelledPortion(item.edge_id, current[1], offset)
-                current = (item.edge_id, offset)
-            elif offset < current[1] - 4 * sigma_m:
+            if offset < current[1] - 4 * sigma_m:
                 # Too far back to be noise and not a mapped loop: start afresh.
                 current = (item.edge_id, offset)
+            else:
+                ahead = [TravelledPortion(item.edge_id, current[1], offset)]
+                moved_on = offset > current[1]
+                yield last_point.timestamp_seconds, seconds, ahead if moved_on else []
+                current = (item.edge_id, max(offset, current[1]))
         else:
             left, right = edges[current[0]], edges[item.edge_id]
             head = left.length_m - current[1]
@@ -612,12 +713,15 @@ def _travelled(
             limit = 1.5 * moved + 4 * sigma_m
             between = _connect(outgoing, left.end_node, right.start_node, limit - head - offset)
             if between is not None:
-                if head > 0:
-                    yield seconds, TravelledPortion(left.edge_id, current[1], left.length_m)
-                for edge in between:
-                    yield seconds, TravelledPortion(edge.edge_id, 0.0, edge.length_m, True)
-                if offset > 0:
-                    yield seconds, TravelledPortion(right.edge_id, 0.0, offset)
+                steps = [
+                    TravelledPortion(left.edge_id, current[1], left.length_m),
+                    *(TravelledPortion(e.edge_id, 0.0, e.length_m, True) for e in between),
+                    TravelledPortion(right.edge_id, 0.0, offset),
+                ]
+                yield (
+                    last_point.timestamp_seconds, seconds,
+                    [step for step in steps if step.length_m > 0],
+                )
             current = (item.edge_id, offset)
         last_point = item.source_point
 

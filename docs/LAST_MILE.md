@@ -122,7 +122,12 @@ print(decision.status, decision.selected.entrance_id, [str(r) for r in decision.
   pseudonyms can. Riders cannot open a gate that is scheduled or verified shut.
 - **An expired closure is not an opening.**
 - **Learned scores only reorder** gates that rules already allow.
+- **Evidence is for one arrival time.** A detour around potholes is taken only if the gate,
+  opening hours and walk still hold when the longer road arrives.
 - **Missing GPS stays missing.** Projected positions are labelled and stop after 15 s.
+- **Off the map is unknown, not zero.** Distance matched to roads covers `matched_s`
+  seconds. If that is less than the rate card's minimum coverage, the payout is
+  `indeterminate`.
 - **A payout is compared, never judged.** The library has no company's rates, and a
   difference is not evidence of wrongdoing.
 
@@ -226,6 +231,8 @@ measured.
   Indian scripts are kept but not understood.
 - Repeated identical fixes cannot be told apart from a frozen GPS without a motion or
   speed reading, and are reported as ambiguous.
+- When a trip leg starts or ends between two GPS fixes, the distance between them is shared
+  by the interpolated position, and both legs carry a wider uncertainty.
 - Hazards have no height, so one on a flyover may be counted for the road below.
 - Conditional access and vehicle-size tags from OpenStreetMap are not interpreted; they
   make the road unknown.

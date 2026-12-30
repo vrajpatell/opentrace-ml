@@ -13,6 +13,7 @@ from opentrace_ml.lastmile import (
     AuditConfig,
     DistanceBasis,
     DistanceSlab,
+    EdgeRules,
     Incentive,
     LegKind,
     LocationObservation,
@@ -166,6 +167,108 @@ def test_noise_around_a_junction_does_not_create_back_and_forth_edges():
     result = audit(corner, 300, network=network)
     assert result.matched_m < 30
     assert result.cleaned_m < 30
+
+
+def straight_road(length=600, **access):
+    return RestrictedNetwork(
+        [RoadEdge("road", "a", "b", (at(-50, 0), at(length, 0)))],
+        [EdgeRules("road", access=access)] if access else [],
+        graph_version="road/1", provenance="test",
+    )
+
+
+def delivery_audit(fixes, seconds, network, legs=None):
+    legs = legs or [TripLeg(LegKind.DELIVERY, when(0), when(seconds))]
+    return audit(fixes, seconds, network=network, legs=legs)
+
+
+def check(result, reported):
+    return reconcile_payout(
+        FICTIONAL_POLICY, completed_at=when(200), reported_paise=reported, audit=result
+    )
+
+
+def test_a_ride_off_the_map_is_unknown_not_zero_distance():
+    """Regression: 500 m outside the network used to match a zero-distance payout."""
+    fixes = [fix(s, 5 * s, 400) for s in range(0, 101, 2)]
+    result = delivery_audit(fixes, 100, straight_road())
+    assert result.cleaned_m == pytest.approx(500, abs=5)
+    assert result.matched_m is None and result.legs[0].matched_m is None
+    assert result.matched_s == 0
+    assert ReasonCode.MATCHING_INCOMPLETE in result.reasons
+    payout = check(result, 3000)
+    assert payout.status is PayoutStatus.INDETERMINATE
+    assert ReasonCode.MATCHING_INCOMPLETE in payout.reasons
+
+
+def test_a_partly_mapped_ride_reports_how_much_was_matched():
+    fixes = ride(0, 200)
+    result = delivery_audit(fixes, 200, straight_road(600))
+    assert result.coverage == 1
+    assert result.matched_m == pytest.approx(600, abs=30)
+    assert result.legs[0].matched_s == result.matched_s == pytest.approx(105, abs=8)
+    assert check(result, 3000).status is PayoutStatus.INDETERMINATE
+    whole = delivery_audit(fixes, 200, straight_road(1300))
+    assert whole.matched_s == pytest.approx(200, abs=1)
+    assert ReasonCode.MATCHING_INCOMPLETE not in whole.reasons
+    assert check(whole, 3000).status is PayoutStatus.MATCHES
+
+
+def test_movement_across_a_leg_boundary_is_shared_and_uncertain():
+    """Regression: the leg holding the later fix used to receive the whole step."""
+    legs = [TripLeg(LegKind.TO_PICKUP, when(0), when(10)),
+            TripLeg(LegKind.DELIVERY, when(10), when(20))]
+    result = delivery_audit([fix(0, 0), fix(20, 200)], 20, straight_road(), legs)
+    for leg in result.legs:
+        assert leg.cleaned_m == pytest.approx(100, abs=1)
+        assert leg.matched_m == pytest.approx(100, abs=1)
+        assert leg.uncertainty_m > 50  # where in those 20 s the rider moved is unknown
+    assert result.cleaned_m == pytest.approx(200, abs=1)
+    assert result.uncertainty_m < 50  # the total does not depend on the split
+
+
+def test_a_wait_before_leaving_does_not_absorb_the_ride():
+    """The share follows where the rider was at the boundary, not elapsed time."""
+    legs = [TripLeg(LegKind.WAITING, when(0), when(300)),
+            TripLeg(LegKind.DELIVERY, when(300), when(400))]
+    fixes = [*(fix(s, 0) for s in range(0, 300, 2)),
+             *(fix(s, 6 * (s - 300)) for s in range(300, 401, 2))]
+    result = delivery_audit(fixes, 400, straight_road(700), legs)
+    waiting, delivery = result.legs
+    assert waiting.cleaned_m < 1 and waiting.matched_m < 1
+    assert delivery.cleaned_m == pytest.approx(600, abs=5)
+    assert delivery.matched_m == pytest.approx(600, abs=5)
+
+
+@settings(max_examples=30, deadline=None)
+@given(st.lists(st.integers(1, 119), min_size=1, max_size=4, unique=True), st.integers(2, 15))
+def test_splitting_into_legs_never_changes_the_total(cuts, step):
+    fixes = [fix(s, 6 * s) for s in range(0, 121, step)]
+    kinds = [LegKind.TO_PICKUP, LegKind.DELIVERY, LegKind.DETOUR, LegKind.WAITING,
+             LegKind.DELIVERY]
+    times = [0, *sorted(cuts), 120]
+    legs = [TripLeg(k, when(a), when(b)) for k, a, b in zip(kinds, times, times[1:])]
+    network = straight_road(800)
+    plain, split = audit(fixes, 120, network=network), audit(fixes, 120, network=network, legs=legs)
+    assert split.cleaned_m == pytest.approx(plain.cleaned_m, abs=1e-6)
+    assert split.matched_m == pytest.approx(plain.matched_m, abs=1e-6)
+    for leg in split.legs:
+        assert leg.cleaned_m == pytest.approx(6 * leg.observed_s, abs=8)
+
+
+@pytest.mark.parametrize("banned, kind", [("pedestrian", LegKind.DELIVERY),
+                                          ("motorcycle", LegKind.WALKING)])
+def test_a_network_without_paths_for_an_unused_mode_is_fine(banned, kind):
+    """Regression: both matchers were built even when only one was needed."""
+    network = straight_road(**{banned: "prohibited"})
+    other = LegKind.WALKING if kind is LegKind.DELIVERY else LegKind.DELIVERY
+    fixes = [fix(s, 1.5 * s) for s in range(0, 201, 4)]
+    legs = [TripLeg(kind, when(0), when(200))]
+    assert audit(fixes, 200, network=network, legs=legs).matched_m == pytest.approx(300, abs=8)
+    # The other mode has nothing to match against: unknown, not an error.
+    nothing = audit(fixes, 200, network=network, legs=[TripLeg(other, when(0), when(200))])
+    assert nothing.matched_m is None
+    assert ReasonCode.MATCHING_INCOMPLETE in nothing.reasons
 
 
 def test_audit_config_is_validated():
