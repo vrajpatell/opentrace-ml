@@ -132,13 +132,19 @@ def dp_release_threshold(epsilon: float, delta: float, max_cells_per_trip: int) 
     most ``k`` cells, so ``k * a**(t - 1) / (1 + a) <= delta`` bounds the chance
     that any of its singleton cells appears.
     """
-    _privacy_parameters(epsilon, delta, max_cells_per_trip)
-    a = math.exp(-epsilon / max_cells_per_trip)
-    steps = math.log(delta * (1 + a) / max_cells_per_trip) / math.log(a)
+    probability = _noise_probability(epsilon, delta, max_cells_per_trip)
+    return _threshold(probability, delta, max_cells_per_trip)
+
+
+def _threshold(probability: float, delta: float, k: int) -> int:
+    # Work in log space so small delta/k cannot underflow. Use the actual
+    # sampler probability, including any rounding in its representation.
+    log_a = math.log1p(-probability)
+    steps = (math.log(delta) + math.log(2 - probability) - math.log(k)) / log_a
     return 1 + max(1, math.ceil(steps))
 
 
-def _privacy_parameters(epsilon: float, delta: float, max_cells_per_trip: int) -> None:
+def _noise_probability(epsilon: float, delta: float, max_cells_per_trip: int) -> float:
     if isinstance(epsilon, bool) or not math.isfinite(epsilon) or epsilon <= 0:
         raise ValueError("epsilon must be positive and finite")
     if isinstance(delta, bool) or not math.isfinite(delta) or not 0 < delta < 1:
@@ -149,6 +155,17 @@ def _privacy_parameters(epsilon: float, delta: float, max_cells_per_trip: int) -
         or max_cells_per_trip < 1
     ):
         raise ValueError("max_cells_per_trip must be a positive integer")
+    rate = epsilon / max_cells_per_trip
+    probability = -math.expm1(-rate)
+    # At either floating-point endpoint the sampler becomes deterministic
+    # or loses the geometric tail. Reject before inspecting any trip.
+    if probability >= 1.0 or 1.0 - probability == 1.0:
+        raise ValueError("epsilon / max_cells_per_trip is outside the supported noise range")
+    # Round toward more noise when the representable probability would
+    # otherwise imply a larger privacy budget than requested.
+    if -math.log1p(-probability) > rate:
+        probability = math.nextafter(probability, 0.0)
+    return probability
 
 
 def private_aggregate_unmatched_traces(
@@ -170,7 +187,9 @@ def private_aggregate_unmatched_traces(
     more. Each cell count receives two-sided geometric (discrete Laplace) noise
     with scale ``max_cells_per_trip / epsilon``, and only cells whose noisy count
     reaches :func:`dp_release_threshold` (and ``minimum_contributors``) are
-    returned, with their noisy count. Repeated releases over the same trips
+    returned, with their noisy count. This threshold does not certify a minimum
+    number of actual trips. Unsupported noise parameters raise ValueError
+    before any records are read. Repeated releases over the same trips
     compose: two calls spend ``2 * epsilon`` and ``2 * delta``.
 
     Leave ``rng`` unset in production so noise comes from operating-system
@@ -181,7 +200,7 @@ def private_aggregate_unmatched_traces(
 
     if consent_granted is not True:
         raise PermissionError("Explicit aggregation consent is required")
-    _privacy_parameters(epsilon, delta, max_cells_per_trip)
+    probability = _noise_probability(epsilon, delta, max_cells_per_trip)
     if (
         isinstance(minimum_contributors, bool)
         or not isinstance(minimum_contributors, Integral)
@@ -208,11 +227,10 @@ def private_aggregate_unmatched_traces(
             cells = [cells[i] for i in sorted(chosen)]
         for cell in cells:
             counts[cell] += 1
-    a = math.exp(-epsilon / max_cells_per_trip)
-    threshold = max(dp_release_threshold(epsilon, delta, max_cells_per_trip), minimum_contributors)
+    threshold = max(_threshold(probability, delta, max_cells_per_trip), minimum_contributors)
     released = []
     for (lat, lon), count in sorted(counts.items()):
-        noise = int(generator.geometric(1 - a)) - int(generator.geometric(1 - a))
+        noise = int(generator.geometric(probability)) - int(generator.geometric(probability))
         noisy = count + noise
         if noisy >= threshold:
             released.append(

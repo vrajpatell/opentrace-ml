@@ -110,7 +110,9 @@ class DirectTrafficForecaster:
         self.horizon = horizon
         self.frequency = frequency
         self.random_state = random_state
-        self.holidays = frozenset(pd.Timestamp(day).date() for day in (holidays or ()))
+        if holidays is None:
+            holidays = ()
+        self.holidays = frozenset(pd.Timestamp(day).date() for day in holidays)
         self._covariates = (
             None
             if covariates is None

@@ -22,12 +22,12 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 
 from opentrace_ml import (
-    ConformalTrafficForecaster,
     DirectTrafficForecaster,
     NeuralTrafficForecaster,
     OnlineTrafficForecaster,
     SeasonalNaiveForecaster,
     TrafficForecaster,
+    conformal_quantile,
     interval_metrics,
     regression_metrics,
     rolling_backtest,
@@ -73,24 +73,37 @@ def factories_for(
 def interval_check(
     frame: pd.DataFrame, *, initial_window: int, horizon: int, seed: int, holidays: frozenset
 ) -> dict[str, object]:
-    """Fit 90% conformal intervals inside each training prefix; score on its test fold."""
-    actual, lower, upper = [], [], []
+    """Reuse identical expanding-window predictions across calibration folds."""
+    windows = 10
+    # The seeded model is deterministic for a given training prefix. Each
+    # origin is fitted once, with no observations from its forecast window.
     with threadpool_limits(limits=1):
-        for split in range(initial_window, len(frame) - horizon + 1, horizon):
-            model = ConformalTrafficForecaster(
-                lambda: DirectTrafficForecaster(
-                    lags=24, horizon=horizon, holidays=holidays, random_state=seed
-                ),
-                coverage=0.9,
-                horizon=horizon,
-                calibration_windows=10,
-            ).fit_frame(frame.iloc[:split])
-            test = frame.iloc[split : split + horizon]
-            result = model.forecast(test["date_time"].iloc[0], periods=horizon)
-            actual.extend(test["traffic_volume"])
-            lower.extend(result["lower_traffic_volume"])
-            upper.extend(result["upper_traffic_volume"])
-    return interval_metrics(actual, lower, upper, nominal_coverage=0.9).as_dict()
+        folds = rolling_backtest(
+            frame,
+            forecaster_factory=factories_for(horizon, seed, holidays)["direct_gbm_holidays"],
+            initial_window=initial_window - windows * horizon,
+            horizon=horizon,
+            step=horizon,
+        )
+    actual = folds["actual"].to_numpy().reshape(-1, horizon)
+    point = folds["predicted"].to_numpy().reshape(-1, horizon)
+    errors = np.abs(actual - point)
+    radii = np.array([
+        [conformal_quantile(errors[i - windows:i, j], 0.9) for j in range(horizon)]
+        for i in range(windows, len(errors))
+    ])
+    actual, point = actual[windows:], point[windows:]
+    low, high = np.maximum(0, point - radii), point + radii
+    overall = interval_metrics(actual.ravel(), low.ravel(), high.ravel(), nominal_coverage=0.9)
+    return {
+        **overall.as_dict(),
+        "by_lead": {
+            str(j + 1): interval_metrics(
+                actual[:, j], low[:, j], high[:, j], nominal_coverage=0.9
+            ).as_dict()
+            for j in range(horizon)
+        },
+    }
 
 
 def benchmark(
@@ -143,8 +156,11 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--intervals", action="store_true", help="Also score 90%% conformal intervals")
     args = parser.parse_args()
-    if args.initial_window < 26 or args.horizon < 1:
-        parser.error("initial-window must be at least 26 and horizon must be positive")
+    if args.horizon < 1:
+        parser.error("horizon must be positive")
+    minimum = max(27, 25 + args.horizon) + (10 * args.horizon if args.intervals else 0)
+    if args.initial_window < minimum:
+        parser.error(f"initial-window must be at least {minimum} for this configuration")
     if args.samples < args.initial_window + args.horizon or args.seed < 0:
         parser.error("samples must cover training plus one horizon; seed must be non-negative")
 
@@ -165,6 +181,7 @@ def main() -> None:
     if "holiday" in raw.columns and "weather_main" in raw.columns:
         holidays = uci_covariates(raw)[1]
     frame = select_hourly_traffic_window(raw, samples=args.samples)
+    holidays = holidays.intersection(frame["date_time"].dt.date)
     report = {
         "source": source_info,
         "selection": "Latest uninterrupted hourly window; collapse agreeing duplicate readings; no imputation",
