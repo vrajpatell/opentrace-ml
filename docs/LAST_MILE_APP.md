@@ -63,9 +63,10 @@ python -m pip install pytest httpx playwright
 python -m pytest -q tests/app
 python -m playwright install --with-deps chromium --only-shell
 python tests/app/browser.py
+python tests/app/private_browser.py
 ```
 
-The browser exercise changes scenarios, tests map controls and playback, edits rates, checks mobile layout, and simulates a failed API call and recovery. Screenshots go to `build/screenshots`. Set `DASHBOARD_URL` to the direct Space host to exercise a deployment. Use a synthetic-only deployment. The dedicated [workflow](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/.github/workflows/lastmile-app.yml) builds the local and Space images and runs Chromium against the latter. The existing core CI continues to cover Python, Go, package distribution, offline geo and docs.
+The private test starts a loopback server on port 7861 with a temporary token, processes each supported format using generated observations and clears the result. The public browser exercise changes scenarios, tests map controls and playback, edits rates, checks mobile layout, and simulates a failed API call and recovery. Screenshots go to `build/screenshots`. Set `DASHBOARD_URL` to the direct Space host to exercise a deployment. Use a synthetic-only deployment. The dedicated [workflow](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/.github/workflows/lastmile-app.yml) builds the local and Space images and runs Chromium against the latter. The existing core CI continues to cover Python, Go, package distribution, offline geo and docs.
 
 ## Publish a public Space
 

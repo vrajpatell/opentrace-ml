@@ -486,6 +486,10 @@ function App() {
     };
   }, [secret]);
   useEffect(() => {
+    if (priv) {
+      wait(false);
+      return;
+    }
     const abort = new AbortController();
     wait(true);
     error("");
@@ -510,7 +514,7 @@ function App() {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [page, i, revision]);
+  }, [page, i, revision, priv]);
   const result = secret || answer,
     d = result?.data;
   const props = { result: result!, i, patch, priv };

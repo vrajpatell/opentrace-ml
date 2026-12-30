@@ -141,7 +141,17 @@ export function Lab(
   const token = useRef<HTMLInputElement>(null),
     file = useRef<HTMLInputElement>(null),
     consent = useRef<HTMLInputElement>(null);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const cancel = () => pending.current?.abort();
+    window.addEventListener("pagehide", cancel);
+    return () => {
+      cancel();
+      window.removeEventListener("pagehide", cancel);
+    };
+  }, []);
   async function upload() {
+    if (pending.current) return;
     const data = file.current?.files?.[0];
     if (
       !consent.current?.checked ||
@@ -152,6 +162,8 @@ export function Lab(
       set("Check consent, access token and file size.");
       return;
     }
+    const controller = new AbortController();
+    pending.current = controller;
     set("Processing…");
     try {
       const fmt = data.name.split(".").pop()?.toLowerCase();
@@ -164,14 +176,24 @@ export function Lab(
           "X-Trip-Consent": "distance_audit",
           "X-Rate-Card": JSON.stringify(i.card),
         },
-        signal: AbortSignal.timeout(23000),
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(23000),
+        ]),
       });
+      if (res.status === 429) {
+        set("Workers are busy. Please retry shortly.");
+        return;
+      }
       if (!res.ok) throw Error();
-      load(await res.json());
+      const response = await res.json();
+      if (controller.signal.aborted) return;
+      load(response);
       set("");
     } catch {
       set("Unable to load trip. Check access, format and timestamps.");
     } finally {
+      pending.current = null;
       if (token.current) token.current.value = "";
       if (file.current) file.current.value = "";
     }
@@ -243,7 +265,9 @@ export function Lab(
                 <input type="checkbox" ref={consent} /> I have consent for trip
                 playback and distance auditing.
               </label>
-              <button onClick={upload}>Process in memory</button>
+              <button disabled={msg === "Processing…"} onClick={upload}>
+                Process in memory
+              </button>
               <p role="status">{msg}</p>
             </>
           )}
