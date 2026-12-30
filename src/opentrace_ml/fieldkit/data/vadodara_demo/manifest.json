@@ -1,0 +1,71 @@
+{
+  "box": [
+    73.128,
+    22.313,
+    73.142,
+    22.326
+  ],
+  "consent_purposes": [],
+  "contract": "fieldkit-dataset/v1",
+  "created_at": "2026-12-30T00:00:00+00:00",
+  "dataset_id": "vadodara_demo",
+  "delete_by": null,
+  "evidence": "real_map",
+  "files": {
+    "buildings.npz": {
+      "bytes": 149462,
+      "records": 2580,
+      "sha256": "52302cee39a8f188f6d19f075595761ef586e3c2757ce69a85f58c09b44951a4"
+    },
+    "layers.json.gz": {
+      "bytes": 24333,
+      "records": 185,
+      "sha256": "8f32cc6cebb2111e95b69608a8b0c3bfa5556dec31b21db29abf3d398bbe4ba7"
+    },
+    "network.json.gz": {
+      "bytes": 171710,
+      "records": 2758,
+      "sha256": "ea89189382562a4685782e3e1ddf29e49a9dd7be461ebb6dc694b89b16655eb6"
+    }
+  },
+  "limitations": [
+    "Turn restrictions are sparse, so no route through this data can be confirmed as legal",
+    "Compounds are inferred from access tags and gates, not surveyed",
+    "Divided roads are inferred from parallel one-way carriageways"
+  ],
+  "processing": {
+    "divided_edges": 183,
+    "edges": 2758,
+    "edges_with_unreadable_rules": 0,
+    "gates_off_roads": 0,
+    "gates_on_roads": 63,
+    "pipeline": "1",
+    "records": 1082,
+    "timed_barriers": 0,
+    "turn_rules_not_placed": 3
+  },
+  "sources": [
+    {
+      "attribution": "© OpenStreetMap contributors, Overture Maps Foundation",
+      "licence": "ODbL-1.0",
+      "licence_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "name": "Overture Maps (transportation, buildings, base)",
+      "notes": "Buildings include Google Open Buildings and Microsoft detections, released under ODbL",
+      "retrieved_at": "2026-12-30T00:00:00+00:00",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "version": "2026-12-16.0"
+    },
+    {
+      "attribution": "Overture Maps Foundation; Meta, Microsoft, Foursquare, AllThePlaces",
+      "licence": "CDLA-Permissive-2.0 AND Apache-2.0 AND CC0-1.0",
+      "licence_url": "https://docs.overturemaps.org/attribution/",
+      "name": "Overture Maps (places)",
+      "notes": "Phone numbers, emails and postal addresses are left out",
+      "retrieved_at": "2026-12-30T00:00:00+00:00",
+      "url": "https://docs.overturemaps.org/guides/places/",
+      "version": "2026-12-16.0"
+    }
+  ],
+  "version": "2026-12-16.0+d5e46a02500c",
+  "visibility": "public"
+}

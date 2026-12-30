@@ -1,0 +1,316 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/rank_entrances.schema.json",
+  "title": "OpenTrace ML fieldkit contract 1.0: rank_entrances",
+  "description": "Rank the entrances of a destination that the vehicle may reach. status unavailable with data.decision no_permitted_option means every entrance is ruled out.",
+  "$defs": {
+    "request": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/request"
+        },
+        {
+          "properties": {
+            "operation": {
+              "const": "rank_entrances"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin"
+              ],
+              "properties": {
+                "origin": {
+                  "$ref": "common.schema.json#/$defs/observation"
+                },
+                "pin": {
+                  "$ref": "common.schema.json#/$defs/observation"
+                },
+                "closures": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/closure"
+                  },
+                  "maxItems": 200
+                },
+                "destination_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "address": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "arrivals": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/arrival"
+                  },
+                  "maxItems": 1000
+                },
+                "consent": {
+                  "$ref": "common.schema.json#/$defs/consent"
+                }
+              },
+              "anyOf": [
+                {
+                  "required": [
+                    "destination_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "address"
+                  ]
+                }
+              ]
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "vehicle": {
+                  "$ref": "common.schema.json#/$defs/vehicle"
+                },
+                "now": {
+                  "anyOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/timestamp",
+                      "description": "Decision time. The current time when absent."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "inputs"
+          ]
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision",
+        "selected_id",
+        "suggested_id",
+        "reasons",
+        "ranker",
+        "destination",
+        "address",
+        "entrances"
+      ],
+      "properties": {
+        "decision": {
+          "enum": [
+            "confirmed",
+            "needs_confirmation",
+            "no_permitted_option",
+            "insufficient_evidence"
+          ]
+        },
+        "selected_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "suggested_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "ranker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "destination": {
+          "$ref": "common.schema.json#/$defs/destination"
+        },
+        "address": {
+          "anyOf": [
+            {
+              "$ref": "common.schema.json#/$defs/address_match"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "entrances": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "entrance_id",
+              "name",
+              "source",
+              "state",
+              "rank",
+              "position",
+              "reasons",
+              "score",
+              "probability",
+              "ride_m",
+              "walk_m"
+            ],
+            "properties": {
+              "entrance_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "source": {
+                "enum": [
+                  "authorized",
+                  "merchant_confirmed",
+                  "mapped",
+                  "historical"
+                ]
+              },
+              "state": {
+                "enum": [
+                  "feasible",
+                  "unconfirmed",
+                  "eliminated"
+                ]
+              },
+              "rank": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "position": {
+                "$ref": "common.schema.json#/$defs/position"
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "score": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "probability": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ride_m": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "walk_m": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "response": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/response"
+        },
+        {
+          "anyOf": [
+            {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/data"
+                }
+              }
+            },
+            {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unavailable",
+                    "error"
+                  ]
+                },
+                "data": {
+                  "$ref": "common.schema.json#/$defs/failure"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

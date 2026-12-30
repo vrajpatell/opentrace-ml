@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/benchmark.schema.json",
+  "title": "OpenTrace ML fieldkit contract 1.0: benchmark",
+  "description": "Run a small simulated benchmark; scores are in metrics. Never field accuracy.",
+  "$defs": {
+    "request": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/request"
+        },
+        {
+          "properties": {
+            "operation": {
+              "const": "benchmark"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "suite": {
+                  "enum": [
+                    "pins",
+                    "gates",
+                    "doors",
+                    "routing",
+                    "traces"
+                  ]
+                },
+                "cases": {
+                  "type": "integer",
+                  "minimum": 20,
+                  "maximum": 2000
+                },
+                "seed": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "now": {
+                  "anyOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/timestamp",
+                      "description": "Decision time. The current time when absent."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "inputs"
+          ]
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suite",
+        "cases",
+        "seed",
+        "evidence",
+        "simulated_events"
+      ],
+      "properties": {
+        "suite": {
+          "enum": [
+            "pins",
+            "gates",
+            "doors",
+            "routing",
+            "traces"
+          ]
+        },
+        "cases": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence": {
+          "enum": [
+            "synthetic",
+            "real_map"
+          ]
+        },
+        "simulated_events": {
+          "const": true
+        }
+      }
+    },
+    "response": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/response"
+        },
+        {
+          "anyOf": [
+            {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/data"
+                }
+              }
+            },
+            {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unavailable",
+                    "error"
+                  ]
+                },
+                "data": {
+                  "$ref": "common.schema.json#/$defs/failure"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

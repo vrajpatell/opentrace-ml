@@ -1,0 +1,13 @@
+{
+ "schema_version": "1.0",
+ "operation": "benchmark",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "suite": "pins",
+  "cases": 100,
+  "seed": 1
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

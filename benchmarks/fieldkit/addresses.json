@@ -1,0 +1,128 @@
+{
+ "report": "fieldkit-evaluation/v1",
+ "seed": 2026,
+ "quick": false,
+ "environment": {
+  "opentrace_ml": "0.2.0a1",
+  "python": "3.13.18",
+  "numpy": "2.6.0",
+  "machine": "x86_64",
+  "sklearn": "1.10.0",
+  "xgboost": "3.5.0",
+  "lightgbm": "4.7.0"
+ },
+ "evidence": "real_map",
+ "statement": "Real public listings. The published position is the reference and is unverified.",
+ "addresses": {
+  "indexed": 12066,
+  "queries": 500,
+  "holdout": "groups of listings within about 30 m; identical texts removed",
+  "truth": "listing position as published, itself unverified",
+  "error_m": {
+   "city_centre": {
+    "median": 3577.609,
+    "p95": 7232.259,
+    "p99": 8715.542,
+    "count": 500,
+    "within_300_m": {
+     "value": 0.028,
+     "low": 0.0168,
+     "high": 0.0464,
+     "cases": 500
+    },
+    "within_1_km": {
+     "value": 0.072,
+     "low": 0.0525,
+     "high": 0.0981,
+     "cases": 500
+    }
+   },
+   "pin_code_centre": {
+    "median": 1058.447,
+    "p95": 5698.601,
+    "p99": 8971.008,
+    "count": 500,
+    "within_300_m": {
+     "value": 0.092,
+     "low": 0.0697,
+     "high": 0.1205,
+     "cases": 500
+    },
+    "within_1_km": {
+     "value": 0.458,
+     "low": 0.4148,
+     "high": 0.5018,
+     "cases": 500
+    }
+   },
+   "shared_words": {
+    "median": 1871.977,
+    "p95": 9166.795,
+    "p99": 12535.708,
+    "count": 500,
+    "within_300_m": {
+     "value": 0.232,
+     "low": 0.1971,
+     "high": 0.271,
+     "cases": 500
+    },
+    "within_1_km": {
+     "value": 0.39,
+     "low": 0.3482,
+     "high": 0.4334,
+     "cases": 500
+    }
+   },
+   "sound_ngrams": {
+    "median": 966.12,
+    "p95": 7631.831,
+    "p99": 11269.894,
+    "count": 500,
+    "within_300_m": {
+     "value": 0.308,
+     "low": 0.2691,
+     "high": 0.3498,
+     "cases": 500
+    },
+    "within_1_km": {
+     "value": 0.512,
+     "low": 0.4683,
+     "high": 0.5556,
+     "cases": 500
+    }
+   }
+  },
+  "sound_ngrams_when_score_at_least_0_6": {
+   "coverage": {
+    "value": 0.538,
+    "low": 0.4942,
+    "high": 0.5812,
+    "cases": 500
+   },
+   "error_m": {
+    "median": 808.494,
+    "p95": 7203.461,
+    "p99": 10424.269,
+    "count": 269,
+    "within_300_m": {
+     "value": 0.3346,
+     "low": 0.2809,
+     "high": 0.3929,
+     "cases": 269
+    },
+    "within_1_km": {
+     "value": 0.5502,
+     "low": 0.4904,
+     "high": 0.6085,
+     "cases": 269
+    }
+   }
+  },
+  "search_latency_ms": {
+   "median": 54.112,
+   "p95": 93.029,
+   "p99": 131.585,
+   "count": 500
+  }
+ }
+}

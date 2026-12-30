@@ -1,0 +1,71 @@
+{
+ "schema_version": "1.0",
+ "operation": "validate_pin",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "pin": {
+   "position": [
+    73.2015747,
+    22.2997302
+   ],
+   "accuracy_m": 9.0
+  },
+  "destination_id": "sunrise-tower-b",
+  "address": "Tower B, Sunrise Residency, near Hanuman Temple",
+  "arrivals": [
+   {
+    "trip_id": "example-0",
+    "position": [
+     73.2015649,
+     22.3003417
+    ],
+    "accuracy_m": 8.0,
+    "observed_at": "2027-01-01T19:30:00+05:30",
+    "dwell_s": 90,
+    "handover_confirmed": true
+   },
+   {
+    "trip_id": "example-1",
+    "position": [
+     73.2015261,
+     22.3003238
+    ],
+    "accuracy_m": 8.0,
+    "observed_at": "2027-01-02T19:30:00+05:30",
+    "dwell_s": 90,
+    "handover_confirmed": true
+   },
+   {
+    "trip_id": "example-2",
+    "position": [
+     73.2015747,
+     22.3003058
+    ],
+    "accuracy_m": 8.0,
+    "observed_at": "2027-01-03T19:30:00+05:30",
+    "dwell_s": 90,
+    "handover_confirmed": true
+   },
+   {
+    "trip_id": "example-3",
+    "position": [
+     73.2015552,
+     22.3003507
+    ],
+    "accuracy_m": 8.0,
+    "observed_at": "2027-01-04T19:30:00+05:30",
+    "dwell_s": 90,
+    "handover_confirmed": true
+   }
+  ],
+  "consent": {
+   "granted": true,
+   "purposes": [
+    "entrance_inference"
+   ]
+  }
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

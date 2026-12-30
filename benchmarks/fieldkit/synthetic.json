@@ -1,0 +1,1144 @@
+{
+ "report": "fieldkit-evaluation/v1",
+ "seed": 2026,
+ "quick": false,
+ "environment": {
+  "opentrace_ml": "0.2.0a1",
+  "python": "3.13.18",
+  "numpy": "2.6.0",
+  "machine": "x86_64",
+  "sklearn": "1.10.0",
+  "xgboost": "3.5.0",
+  "lightgbm": "4.7.0"
+ },
+ "evidence": "synthetic",
+ "statement": "Invented map and invented deliveries. Says nothing about a city.",
+ "core_benchmark_pins": {
+  "thresholds": {
+   "asks_customer": 0.2,
+   "firm_mismatch": 0.5
+  },
+  "tuning_seed": {
+   "asks_customer": {
+    "false_positive_rate": {
+     "value": 0.028,
+     "low": 0.0221,
+     "high": 0.0354,
+     "cases": 2392
+    },
+    "recall_30_100_m": {
+     "value": 0.9032,
+     "low": 0.873,
+     "high": 0.9269,
+     "cases": 465
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.9908,
+     "high": 1.0,
+     "cases": 415
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.9948,
+     "high": 1.0,
+     "cases": 728
+    }
+   },
+   "firm_mismatch": {
+    "false_positive_rate": {
+     "value": 0.0046,
+     "low": 0.0026,
+     "high": 0.0082,
+     "cases": 2392
+    },
+    "recall_30_100_m": {
+     "value": 0.7978,
+     "low": 0.759,
+     "high": 0.8318,
+     "cases": 465
+    },
+    "recall_100_300_m": {
+     "value": 0.9904,
+     "low": 0.9755,
+     "high": 0.9962,
+     "cases": 415
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.9948,
+     "high": 1.0,
+     "cases": 728
+    }
+   }
+  },
+  "result": {
+   "asks_customer": {
+    "false_positive_rate": {
+     "value": 0.0245,
+     "low": 0.019,
+     "high": 0.0315,
+     "cases": 2369
+    },
+    "recall_30_100_m": {
+     "value": 0.8806,
+     "low": 0.849,
+     "high": 0.9063,
+     "cases": 494
+    },
+    "recall_100_300_m": {
+     "value": 0.9976,
+     "low": 0.9866,
+     "high": 0.9996,
+     "cases": 420
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.9947,
+     "high": 1.0,
+     "cases": 717
+    }
+   },
+   "firm_mismatch": {
+    "false_positive_rate": {
+     "value": 0.0059,
+     "low": 0.0035,
+     "high": 0.0099,
+     "cases": 2369
+    },
+    "recall_30_100_m": {
+     "value": 0.7794,
+     "low": 0.7407,
+     "high": 0.8137,
+     "cases": 494
+    },
+    "recall_100_300_m": {
+     "value": 0.981,
+     "low": 0.9629,
+     "high": 0.9903,
+     "cases": 420
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.9947,
+     "high": 1.0,
+     "cases": 717
+    }
+   }
+  },
+  "existing_check": {
+   "source": "benchmarks/last_mile_synthetic.json",
+   "displaced_30_100_m": {
+    "cases": 2863,
+    "precision": 1.0,
+    "recall": 0.1174,
+    "undecided_rate": 0.1016
+   },
+   "displaced_100_300_m": {
+    "cases": 2789,
+    "precision": 1.0,
+    "recall": 0.8929,
+    "undecided_rate": 0.0122
+   },
+   "displaced_over_300_m": {
+    "cases": 3086,
+    "precision": 1.0,
+    "recall": 1.0,
+    "undecided_rate": 0.0019
+   }
+  }
+ },
+ "entrance_rankers": {
+  "split": {
+   "train": 2053,
+   "test": 418,
+   "rule": "whole sites and later periods held out"
+  },
+  "ranking": {
+   "transparent_baseline": {
+    "decisions": 418,
+    "sites": 88,
+    "top1": 0.8110047846889952,
+    "top3": 0.9976076555023924,
+    "top1_interval": [
+     0.7649767030766245,
+     0.8550562824981429
+    ]
+   },
+   "pairwise_logistic": {
+    "decisions": 418,
+    "sites": 88,
+    "top1": 0.8947368421052632,
+    "top3": 1.0,
+    "top1_interval": [
+     0.8625937272558013,
+     0.9267748507004521
+    ]
+   },
+   "hist_gradient_boosting": {
+    "decisions": 418,
+    "sites": 88,
+    "top1": 0.8732057416267942,
+    "top3": 0.9976076555023924,
+    "top1_interval": [
+     0.8394996059889677,
+     0.9069239469853175
+    ]
+   },
+   "xgboost": {
+    "decisions": 418,
+    "sites": 88,
+    "top1": 0.8803827751196173,
+    "top3": 1.0,
+    "top1_interval": [
+     0.8453105691783168,
+     0.9144957419792682
+    ]
+   },
+   "lightgbm": {
+    "decisions": 418,
+    "sites": 88,
+    "top1": 0.8636363636363636,
+    "top3": 0.9952153110047847,
+    "top1_interval": [
+     0.8302291713705126,
+     0.8979257875970391
+    ]
+   }
+  },
+  "top1_gain_over_pairwise_logistic": {
+   "hist_gradient_boosting": {
+    "difference": -0.0215311004784689,
+    "low": -0.03927299463512378,
+    "high": -0.004480422417642152
+   },
+   "xgboost": {
+    "difference": -0.014354066985645933,
+    "low": -0.041673951048951045,
+    "high": 0.011657754010695185
+   },
+   "lightgbm": {
+    "difference": -0.03110047846889952,
+    "low": -0.052782923131472446,
+    "high": -0.009897367785559047
+   }
+  }
+ },
+ "payout_reconciliation": {
+  "cases": 400,
+  "rate_card": "invented",
+  "status_by_true_kind": {
+   "correct": {
+    "matches": 21,
+    "within_uncertainty": 181
+   },
+   "underpaid_20_percent": {
+    "differs": 198
+   }
+  }
+ },
+ "suites": {
+  "pins": {
+   "baseline_core_fixed_margin": {
+    "asks_customer": {
+     "recall": {
+      "value": 0.827,
+      "low": 0.7995,
+      "high": 0.8514,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.032,
+      "low": 0.0254,
+      "high": 0.0403,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.9059,
+      "low": 0.8828,
+      "high": 0.9249,
+      "cases": 744
+     },
+     "f1": 0.8647,
+     "decision_coverage": {
+      "value": 1.0,
+      "low": 0.9987,
+      "high": 1.0,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.5963,
+      "low": 0.5419,
+      "high": 0.6484,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 0.8387,
+      "low": 0.764,
+      "high": 0.8931,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.619,
+      "low": 0.5122,
+      "high": 0.7155,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.3158,
+      "low": 0.2377,
+      "high": 0.4059,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.9683,
+      "low": 0.9441,
+      "high": 0.9822,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9731,
+      "high": 1.0,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 0.9863,
+      "low": 0.9264,
+      "high": 0.9976,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.9259,
+      "low": 0.869,
+      "high": 0.9593,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    },
+    "firm_mismatch": {
+     "recall": {
+      "value": 0.5706,
+      "low": 0.5363,
+      "high": 0.6041,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.0046,
+      "low": 0.0025,
+      "high": 0.0084,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.9789,
+      "low": 0.9617,
+      "high": 0.9885,
+      "cases": 475
+     },
+     "f1": 0.7209,
+     "decision_coverage": {
+      "value": 0.9103,
+      "low": 0.8996,
+      "high": 0.92,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.0901,
+      "low": 0.0634,
+      "high": 0.1264,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 0.1774,
+      "low": 0.1202,
+      "high": 0.254,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.0476,
+      "low": 0.0187,
+      "high": 0.1161,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.0263,
+      "low": 0.009,
+      "high": 0.0745,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.8357,
+      "low": 0.7931,
+      "high": 0.871,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 0.964,
+      "low": 0.9186,
+      "high": 0.9845,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 0.9041,
+      "low": 0.815,
+      "high": 0.9528,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.6667,
+      "low": 0.5835,
+      "high": 0.7406,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    }
+   },
+   "baseline_50_m_rule": {
+    "asks_customer": {
+     "recall": {
+      "value": 0.8466,
+      "low": 0.8203,
+      "high": 0.8697,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.0691,
+      "low": 0.0592,
+      "high": 0.0805,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.8205,
+      "low": 0.7931,
+      "high": 0.8449,
+      "cases": 841
+     },
+     "f1": 0.8333,
+     "decision_coverage": {
+      "value": 1.0,
+      "low": 0.9987,
+      "high": 1.0,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.6149,
+      "low": 0.5607,
+      "high": 0.6664,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 0.6371,
+      "low": 0.5495,
+      "high": 0.7164,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.5833,
+      "low": 0.4765,
+      "high": 0.6829,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.614,
+      "low": 0.5223,
+      "high": 0.6983,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.9971,
+      "low": 0.9839,
+      "high": 0.9995,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9731,
+      "high": 1.0,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.95,
+      "high": 1.0,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.9926,
+      "low": 0.9592,
+      "high": 0.9987,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    }
+   },
+   "likelihood": {
+    "asks_customer": {
+     "recall": {
+      "value": 0.9153,
+      "low": 0.8942,
+      "high": 0.9326,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.0604,
+      "low": 0.0512,
+      "high": 0.0712,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.8497,
+      "low": 0.8245,
+      "high": 0.8718,
+      "cases": 878
+     },
+     "f1": 0.8813,
+     "decision_coverage": {
+      "value": 1.0,
+      "low": 0.9987,
+      "high": 1.0,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.8075,
+      "low": 0.7609,
+      "high": 0.8468,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.97,
+      "high": 1.0,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.9048,
+      "low": 0.8232,
+      "high": 0.9509,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.5263,
+      "low": 0.4353,
+      "high": 0.6156,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.9798,
+      "low": 0.959,
+      "high": 0.9902,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9731,
+      "high": 1.0,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.95,
+      "high": 1.0,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.9481,
+      "low": 0.8968,
+      "high": 0.9747,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    },
+    "firm_mismatch": {
+     "recall": {
+      "value": 0.8785,
+      "low": 0.8543,
+      "high": 0.8992,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.027,
+      "low": 0.021,
+      "high": 0.0347,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.9239,
+      "low": 0.903,
+      "high": 0.9405,
+      "cases": 775
+     },
+     "f1": 0.9006,
+     "decision_coverage": {
+      "value": 0.9657,
+      "low": 0.9585,
+      "high": 0.9716,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.7236,
+      "low": 0.6723,
+      "high": 0.7696,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.97,
+      "high": 1.0,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.8333,
+      "low": 0.7395,
+      "high": 0.898,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.3421,
+      "low": 0.2614,
+      "high": 0.4331,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.9712,
+      "low": 0.9478,
+      "high": 0.9843,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9731,
+      "high": 1.0,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.95,
+      "high": 1.0,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.9259,
+      "low": 0.869,
+      "high": 0.9593,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    },
+    "calibration_error": 0.0178,
+    "latency_ms": {
+     "median": 1.428,
+     "p95": 5.525,
+     "p99": 6.261,
+     "count": 3000
+    }
+   },
+   "likelihood_with_arrivals": {
+    "asks_customer": {
+     "recall": {
+      "value": 0.9153,
+      "low": 0.8942,
+      "high": 0.9326,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.0604,
+      "low": 0.0512,
+      "high": 0.0712,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.8497,
+      "low": 0.8245,
+      "high": 0.8718,
+      "cases": 878
+     },
+     "f1": 0.8813,
+     "decision_coverage": {
+      "value": 1.0,
+      "low": 0.9987,
+      "high": 1.0,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.8075,
+      "low": 0.7609,
+      "high": 0.8468,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.97,
+      "high": 1.0,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.9048,
+      "low": 0.8232,
+      "high": 0.9509,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.5263,
+      "low": 0.4353,
+      "high": 0.6156,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.9798,
+      "low": 0.959,
+      "high": 0.9902,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9731,
+      "high": 1.0,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.95,
+      "high": 1.0,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.9481,
+      "low": 0.8968,
+      "high": 0.9747,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    },
+    "firm_mismatch": {
+     "recall": {
+      "value": 0.8785,
+      "low": 0.8543,
+      "high": 0.8992,
+      "cases": 815
+     },
+     "false_positive_rate": {
+      "value": 0.027,
+      "low": 0.021,
+      "high": 0.0347,
+      "cases": 2185
+     },
+     "precision": {
+      "value": 0.9239,
+      "low": 0.903,
+      "high": 0.9405,
+      "cases": 775
+     },
+     "f1": 0.9006,
+     "decision_coverage": {
+      "value": 0.9657,
+      "low": 0.9585,
+      "high": 0.9716,
+      "cases": 3000
+     },
+     "recall_30_100_m": {
+      "value": 0.7236,
+      "low": 0.6723,
+      "high": 0.7696,
+      "cases": 322
+     },
+     "recall_30_100_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.97,
+      "high": 1.0,
+      "cases": 124
+     },
+     "recall_30_100_m_accuracy_15_30_m": {
+      "value": 0.8333,
+      "low": 0.7395,
+      "high": 0.898,
+      "cases": 84
+     },
+     "recall_30_100_m_accuracy_30_80_m": {
+      "value": 0.3421,
+      "low": 0.2614,
+      "high": 0.4331,
+      "cases": 114
+     },
+     "recall_100_300_m": {
+      "value": 0.9712,
+      "low": 0.9478,
+      "high": 0.9843,
+      "cases": 347
+     },
+     "recall_100_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9731,
+      "high": 1.0,
+      "cases": 139
+     },
+     "recall_100_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.95,
+      "high": 1.0,
+      "cases": 73
+     },
+     "recall_100_300_m_accuracy_30_80_m": {
+      "value": 0.9259,
+      "low": 0.869,
+      "high": 0.9593,
+      "cases": 135
+     },
+     "recall_over_300_m": {
+      "value": 1.0,
+      "low": 0.9744,
+      "high": 1.0,
+      "cases": 146
+     },
+     "recall_over_300_m_accuracy_5_15_m": {
+      "value": 1.0,
+      "low": 0.9442,
+      "high": 1.0,
+      "cases": 65
+     },
+     "recall_over_300_m_accuracy_15_30_m": {
+      "value": 1.0,
+      "low": 0.9082,
+      "high": 1.0,
+      "cases": 38
+     },
+     "recall_over_300_m_accuracy_30_80_m": {
+      "value": 1.0,
+      "low": 0.918,
+      "high": 1.0,
+      "cases": 43
+     }
+    },
+    "calibration_error": 0.0178,
+    "latency_ms": {
+     "median": 1.298,
+     "p95": 5.571,
+     "p99": 6.229,
+     "count": 3000
+    }
+   },
+   "cases_with_past_arrivals": 1349,
+   "requested_cases": 3000,
+   "resources": {
+    "open_dataset_s": 0.0,
+    "suite_s": 12.0,
+    "peak_memory_mb": 236
+   }
+  },
+  "doors": {
+   "cases": 1000,
+   "truth": "simulated door on the street side",
+   "error_m": {
+    "mean": {
+     "median": 6.725,
+     "p95": 39.809,
+     "p99": 70.883,
+     "count": 1000,
+     "abstained": 0
+    },
+    "medoid": {
+     "median": 3.775,
+     "p95": 11.254,
+     "p99": 18.445,
+     "count": 973,
+     "abstained": 27
+    },
+    "dbscan": {
+     "median": 3.612,
+     "p95": 9.725,
+     "p99": 16.317,
+     "count": 962,
+     "abstained": 38
+    },
+    "hdbscan": {
+     "median": 4.958,
+     "p95": 13.884,
+     "p99": 21.761,
+     "count": 1000,
+     "abstained": 0
+    }
+   },
+   "requested_cases": 1000,
+   "resources": {
+    "open_dataset_s": 0.1,
+    "suite_s": 23.1,
+    "peak_memory_mb": 236
+   }
+  },
+  "routing": {
+   "trips": 400,
+   "straight_line_m": [
+    300,
+    5000
+   ],
+   "astar": {
+    "latency_ms": {
+     "median": 0.253,
+     "p95": 0.805,
+     "p99": 1.082,
+     "count": 400
+    },
+    "routes_found": 377,
+    "prohibited_traversals": 0
+   },
+   "dijkstra": {
+    "latency_ms": {
+     "median": 0.388,
+     "p95": 4.612,
+     "p99": 4.996,
+     "count": 400
+    },
+    "routes_found": 377,
+    "prohibited_traversals": 0
+   },
+   "bidirectional": {
+    "latency_ms": {
+     "median": 0.201,
+     "p95": 0.686,
+     "p99": 0.984,
+     "count": 400
+    },
+    "routes_found": 377,
+    "prohibited_traversals": 0
+   },
+   "core_dijkstra": {
+    "latency_ms": {
+     "median": 0.549,
+     "p95": 1.184,
+     "p99": 1.737,
+     "count": 400
+    },
+    "routes_found": 377,
+    "prohibited_traversals": 0
+   },
+   "different_from_dijkstra": {
+    "astar": 0,
+    "bidirectional": 0,
+    "core_dijkstra": 0
+   },
+   "route_over_straight_line": {
+    "median": 2.236,
+    "p95": 5.347,
+    "p99": 6.708,
+    "count": 377
+   },
+   "requested_cases": 400,
+   "resources": {
+    "open_dataset_s": 0.1,
+    "suite_s": 0.9,
+    "peak_memory_mb": 237
+   }
+  },
+  "traces": {
+   "rides": 57,
+   "position_error_m": {
+    "raw": {
+     "median": 6.672,
+     "p95": 22.239,
+     "p99": 86.586,
+     "count": 6282
+    },
+    "kalman": {
+     "median": 6.658,
+     "p95": 19.618,
+     "p99": 29.807,
+     "count": 6282
+    },
+    "adaptive": {
+     "median": 5.841,
+     "p95": 14.958,
+     "p99": 20.661,
+     "count": 6282
+    },
+    "adaptive_then_hmm": {
+     "median": 3.415,
+     "p95": 12.589,
+     "p99": 25.503,
+     "count": 6102
+    }
+   },
+   "distance_error_percent": {
+    "raw": {
+     "median": 35.008,
+     "p95": 87.465,
+     "p99": 104.977,
+     "count": 57
+    },
+    "kalman": {
+     "median": 2.397,
+     "p95": 8.041,
+     "p99": 12.917,
+     "count": 57
+    },
+    "adaptive": {
+     "median": 2.683,
+     "p95": 6.554,
+     "p99": 9.375,
+     "count": 57
+    },
+    "audit_cleaned": {
+     "median": 4.092,
+     "p95": 13.252,
+     "p99": 17.072,
+     "count": 57
+    },
+    "audit_matched": {
+     "median": 1.814,
+     "p95": 7.298,
+     "p99": 8.103,
+     "count": 57
+    }
+   },
+   "matched_to_a_road_of_the_ride": {
+    "value": 0.9993,
+    "low": 0.9983,
+    "high": 0.9997,
+    "cases": 6102
+   },
+   "smoothing_fixes_per_second": 2953,
+   "requested_cases": 60,
+   "resources": {
+    "open_dataset_s": 0.1,
+    "suite_s": 6.3,
+    "peak_memory_mb": 237
+   }
+  }
+ }
+}

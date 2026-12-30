@@ -1,0 +1,153 @@
+{
+ "schema_version": "1.0",
+ "status": "needs_confirmation",
+ "data": {
+  "verdict": "likely_mismatch",
+  "wrong_probability": 0.8324,
+  "gap_m": 57.5,
+  "findings": [],
+  "original_pin": {
+   "position": [
+    73.1398185,
+    22.3220604
+   ],
+   "accuracy_m": 8.0
+  },
+  "destination": {
+   "destination_id": "0596ae04-f4ed-4001-8cc9-35cb8e8c83e0",
+   "level": "building",
+   "name": null,
+   "compound_id": "compound:gate:n11820485091"
+  },
+  "address": null,
+  "nearest_entrance_id": "gate:n11820485092",
+  "accessible_entrance_id": "gate:n11820485092",
+  "learned_door": null,
+  "alternatives": [
+   {
+    "position": [
+     73.1397645,
+     22.3221782
+    ],
+    "source": "mapped",
+    "entrance_id": "gate:n11820485092",
+    "uncertainty_m": null
+   },
+   {
+    "position": [
+     73.1386575,
+     22.3211437
+    ],
+    "source": "mapped",
+    "entrance_id": "gate:n11820485091",
+    "uncertainty_m": null
+   }
+  ]
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.1398185,
+      22.3220604
+     ]
+    },
+    "properties": {
+     "role": "original_pin",
+     "accuracy_m": 8.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Polygon",
+     "coordinates": [
+      [
+       [
+        73.139171,
+        22.3219314
+       ],
+       [
+        73.1391985,
+        22.32181
+       ],
+       [
+        73.1392994,
+        22.3218296
+       ],
+       [
+        73.1392719,
+        22.321951
+       ],
+       [
+        73.139171,
+        22.3219314
+       ]
+      ]
+     ]
+    },
+    "properties": {
+     "role": "destination",
+     "destination_id": "0596ae04-f4ed-4001-8cc9-35cb8e8c83e0"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.1397645,
+      22.3221782
+     ]
+    },
+    "properties": {
+     "role": "alternative_pin",
+     "source": "mapped"
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.1386575,
+      22.3211437
+     ]
+    },
+    "properties": {
+     "role": "alternative_pin",
+     "source": "mapped"
+    }
+   }
+  ]
+ },
+ "warnings": [
+  "The probability is tuned on simulated pins, not field data"
+ ],
+ "provenance": {
+  "dataset_id": "vadodara_demo",
+  "dataset_version": "2026-12-16.0+d5e46a02500c",
+  "evidence": "real_map",
+  "created_at": "2026-12-30T00:00:00+00:00",
+  "attribution": "© OpenStreetMap contributors, Overture Maps Foundation; Overture Maps Foundation; Meta, Microsoft, Foursquare, AllThePlaces",
+  "sources": [
+   {
+    "name": "Overture Maps (transportation, buildings, base)",
+    "version": "2026-12-16.0",
+    "licence": "ODbL-1.0"
+   },
+   {
+    "name": "Overture Maps (places)",
+    "version": "2026-12-16.0",
+    "licence": "CDLA-Permissive-2.0 AND Apache-2.0 AND CC0-1.0"
+   }
+  ],
+  "operation": "validate_pin",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}
