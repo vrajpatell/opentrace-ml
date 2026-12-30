@@ -1,0 +1,20 @@
+services:
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: deploy/huggingface/Dockerfile
+    environment:
+      LASTMILE_PRIVATE: "1"
+      LASTMILE_ACCESS_TOKEN: ${LASTMILE_ACCESS_TOKEN:?Supply a random secret of 32 or more characters}
+    ports: ["127.0.0.1:7860:7860"]
+    read_only: true
+    tmpfs: ["/tmp:size=32m,mode=1777,noexec,nosuid,nodev"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 2g
+    memswap_limit: 2g
+    pids_limit: 96
+    ulimits:
+      core: 0
+    logging:
+      driver: none

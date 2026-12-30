@@ -278,6 +278,17 @@ def test_matching_needs_consent_and_finds_the_road(town):
     assert {"mill-lane", "station-road-east"} <= roads
 
 
+def test_matching_continues_after_a_gap(town):
+    _, fixes = _ride()
+    fixes = fixes[:25] + fixes[55:]
+    points = smooth(fixes)
+    assert {p.segment for p in points} == {0, 1}
+    found = {m.index for m in match_to_roads(town.network, fixes, points, SCOOTER, consent=TRACE)}
+    for segment in (0, 1):
+        own = {p.index for p in points if p.segment == segment}
+        assert len(found & own) > len(own) / 2
+
+
 # --- Field trips ---
 
 

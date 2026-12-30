@@ -80,6 +80,9 @@ Fieldkit (experimental; real maps, simulated deliveries):
   been collected yet. See `docs/FIELD_EVALUATION.md`.
 - A 345 KB extract of central Vadodara ships with the package under ODbL and CDLA terms,
   so the licence field of the distribution now names them. Code stays Apache-2.0.
+- Fixed: `process_trace` dropped every road match after the first GPS gap. Its
+  `smoothed_trace` lines now also list `fixes` and `uncertainty_m`.
+- The dashboard in `apps/lastmile` can show the packaged map with `LASTMILE_BACKEND=fieldkit`.
 - Optional extra `fieldkit` (pyarrow, osmium) for preparing map data only.
 
 No exported model format changed. Direct models, blended ensembles, and

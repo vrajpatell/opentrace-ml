@@ -1,0 +1,66 @@
+name: Last-mile dashboard
+on:
+  pull_request:
+    paths:
+      - 'apps/lastmile/**'
+      - 'tests/app/**'
+      - 'deploy/huggingface/**'
+      - 'src/opentrace_ml/**'
+      - 'benchmarks/last_mile_synthetic.json'
+      - '.github/workflows/lastmile-app.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install and test API
+        env:
+          PYTHONPATH: src:.
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python -m pip install -r apps/lastmile/requirements.txt pytest==9.2.0 httpx==0.28.1 playwright==1.62.0
+          python -m pytest tests/app -q
+      - name: Build local and Space images
+        run: |
+          docker build -f deploy/huggingface/Dockerfile -t lastmile:local .
+          python deploy/huggingface/package_space.py build/space
+          docker build -t lastmile:space build/space
+      - name: Test production container
+        run: |
+          docker run --name dashboard -d -p 127.0.0.1:7860:7860 lastmile:space
+          test "$(docker exec dashboard id -u)" = 1000
+          curl --retry 12 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:7860/readyz
+          curl -fsS http://127.0.0.1:7860/healthz
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:7860/api/upload/csv)" = 403
+          python -m playwright install --with-deps chromium --only-shell
+          python tests/app/browser.py
+      - name: Test the real map in the same image
+        run: |
+          docker run --name real-map -d -p 127.0.0.1:7862:7860 -e LASTMILE_BACKEND=fieldkit lastmile:space
+          curl --retry 12 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:7862/readyz
+          python tests/app/real_map_browser.py
+      - name: Exercise private consent, playback and clearing with generated trips
+        env:
+          PYTHONPATH: src:.
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          docker cp dashboard:/app/apps/lastmile/dist apps/lastmile/dist
+          python tests/app/private_browser.py
+      - if: failure()
+        run: |
+          docker logs dashboard || true
+          docker logs real-map || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lastmile-browser
+          path: build/screenshots
