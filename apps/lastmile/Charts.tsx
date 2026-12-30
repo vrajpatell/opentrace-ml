@@ -51,7 +51,9 @@ export function Chart({
             error_x: error,
             marker: { color: colors },
             text: values.map((v) => +v.toFixed(1) + suffix),
-            textposition: "outside",
+            // Interval lines would run through a label at the end of a bar.
+            textposition: error ? "inside" : "outside",
+            insidetextanchor: "start",
             cliponaxis: false,
             hovertemplate: "%{y} · %{x:.2f}" + suffix + "<extra></extra>",
           },
@@ -284,5 +286,96 @@ export function Bench({ b }: { b: any }) {
         </section>
       </div>
     </>
+  );
+}
+type Share = { value: number; low: number; high: number; cases: number };
+export function MapBench({ b }: { b: any }) {
+  const { pins, gates, routing } = b;
+  const checks = [
+    ["50 m rule", pins.baseline_50_m_rule],
+    ["Earlier check", pins.baseline_core_fixed_margin],
+    ["Fieldkit", pins.likelihood],
+  ] as const;
+  const picks = [
+    ["Nearest gate", gates.nearest_to_pin],
+    ["Access rules", gates.existing_baseline],
+    ["With past arrivals", gates.baseline_with_past_arrivals],
+  ] as const;
+  const bars = (rows: [string, Share][]) => (
+    <Chart
+      names={rows.map(([n]) => n)}
+      values={rows.map(([, s]) => 100 * s.value)}
+      lo={rows.map(([, s]) => 100 * s.low)}
+      hi={rows.map(([, s]) => 100 * s.high)}
+      suffix="%"
+    />
+  );
+  return (
+    <div className="two">
+      <section className="panel pad">
+        <h2>Wrong pins noticed</h2>
+        <p>
+          {pins.likelihood.asks_customer.recall.cases} wrong pins simulated on
+          real buildings · 95% intervals
+        </p>
+        {bars(checks.map(([n, m]) => [n, m.asks_customer.recall]))}
+        {checks.map(([n, m]) => (
+          <div className="line" key={n}>
+            {n}
+            <b>
+              {percent(m.asks_customer.false_positive_rate.value)} of good pins
+              questioned
+            </b>
+          </div>
+        ))}
+      </section>
+      <section className="panel pad">
+        <h2>Right gate first</h2>
+        <p>
+          {gates.cases} simulated deliveries · {gates.compounds} societies with
+          two gates · 95% intervals
+        </p>
+        {bars(picks.map(([n, m]) => [n, m.top1]))}
+        <small>
+          The right gate is a simulated habit, so this compares methods. It is
+          not field accuracy.
+        </small>
+      </section>
+      <section className="panel pad">
+        <h2>Routing rules</h2>
+        <p>{routing.trips} trips on real streets</p>
+        <div className="line">
+          Routes found<b>{routing.astar.routes_found}</b>
+        </div>
+        <div className="line">
+          Prohibited roads used<b>{routing.astar.prohibited_traversals}</b>
+        </div>
+        <div className="line">
+          Different from a full search
+          <b>{routing.different_from_dijkstra.astar}</b>
+        </div>
+        <div className="line">
+          Median / p95 on this server
+          <b>
+            {routing.astar.latency_ms.median.toFixed(1)} /{" "}
+            {routing.astar.latency_ms.p95.toFixed(1)} ms
+          </b>
+        </div>
+      </section>
+      <section className="panel pad">
+        <h2>Whole-city results</h2>
+        <p>
+          This page runs a small sample on a small area. The recorded report
+          covers all of Vadodara, with its targets, misses and limits.
+        </p>
+        <a
+          href="https://github.com/vrajpatell/opentrace-ml/blob/main/docs/FIELD_EVALUATION.md"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Read the evaluation
+        </a>
+      </section>
+    </div>
   );
 }

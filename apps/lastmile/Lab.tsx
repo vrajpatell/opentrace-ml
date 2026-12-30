@@ -78,7 +78,7 @@ export function Playback({ result, priv }: { result: Result; priv: boolean }) {
           {(["raw", "clean", "kalman", "matched"] as Layer[]).map((k, n) => (
             <button
               key={k}
-              disabled={priv && k === "matched"}
+              disabled={!frames.some((f) => f[k])}
               aria-pressed={k === layer}
               onClick={() => choose(k)}
             >

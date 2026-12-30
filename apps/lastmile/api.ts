@@ -1,3 +1,4 @@
+import { createContext } from "react";
 export type Point = [number, number];
 export type Operation =
   | "validate_pin"
@@ -49,16 +50,35 @@ export const defaults = {
   },
 };
 export type Inputs = typeof defaults;
+// Set by the server when a real map answers. Null means the fictional fixture.
+export type Site = {
+  dataset_id: string;
+  bounds: [number, number, number, number];
+  place: string;
+  badge: string;
+  graph: string;
+  scenarios: Record<string, string>;
+  pickups: Record<string, string>;
+  destinations: Record<string, string>;
+  scenario_address: Record<string, string>;
+};
+export type Basemap = GeoJSON.FeatureCollection & { attribution: string };
+export type Place = { site: Site | null; base: Basemap | null };
+export const PlaceContext = createContext<Place>({ site: null, base: null });
 export async function request(
   operation: Operation,
   inputs: Inputs,
   signal: AbortSignal,
+  dataset?: string,
 ): Promise<Result> {
   const body = {
     schema_version: "1.0",
     operation,
     dataset_id:
-      operation === "benchmark" ? "last_mile_synthetic" : "neelkamal-fixture/1",
+      dataset ??
+      (operation === "benchmark"
+        ? "last_mile_synthetic"
+        : "neelkamal-fixture/1"),
     inputs,
     options: {},
   };
@@ -83,6 +103,8 @@ export async function request(
 export const label = (s: string) =>
   s?.replace(/[_-]/g, " ").replace(/^./, (t) => t.toUpperCase()) ||
   "Unavailable";
+export const named = (x: { entrance_id: string; title?: string }) =>
+  x.title ?? label(x.entrance_id);
 export const meters = (m?: number | null) =>
   m == null ? "—" : Math.round(m) + " m";
 export const percent = (v?: number) =>

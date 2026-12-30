@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Amount = Annotated[int, Field(strict=True, ge=0, le=10000000)]
+Name = Annotated[str, Field(max_length=40)]
 Operation = Literal[
     "validate_pin", "rank_entrances", "plan_route", "process_trace", "audit_trip", "benchmark"
 ]
@@ -12,6 +13,33 @@ Operation = Literal[
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+FIXTURE, RECORDED, REAL_MAP = "neelkamal-fixture/1", "last_mile_synthetic", "vadodara_demo"
+# What each map offers. West, south, east, north bounds keep test pins on the map.
+CHOICES = {
+    FIXTURE: {
+        "scenario": {
+            "base",
+            "u_turn_blocked",
+            "conflicting_address",
+            "expired_gate_report",
+            "u_turn_blocked_expired_report",
+            "lift_outage",
+            "tower_c",
+        },
+        "pickup": {"auto", "tawa-service-door", "tawa-dining-door"},
+        "destination": {"auto", "east-gate", "west-gate"},
+        "address_id": {"fixture", "en", "hi", "gu", "conflict", "unknown", "a", "c"},
+    },
+    REAL_MAP: {
+        "scenario": {"base", "wrong_pin", "conflicting_address", "gate_closed", "all_gates_closed"},
+        "pickup": {"auto", "vuda-road", "signet-plaza"},
+        "destination": {"auto", "south-gate", "north-gate"},
+        "address_id": {"fixture", "en", "hi", "gu", "conflict", "unknown"},
+    },
+}
+BOUNDS = {FIXTURE: (73.194, 22.297, 73.206, 22.308), REAL_MAP: (73.128, 22.313, 73.142, 22.326)}
 
 
 class Card(Strict):
@@ -27,24 +55,14 @@ class Card(Strict):
 
 
 class Inputs(Strict):
-    scenario: Literal[
-        "base",
-        "u_turn_blocked",
-        "conflicting_address",
-        "expired_gate_report",
-        "u_turn_blocked_expired_report",
-        "lift_outage",
-        "tower_c",
-    ] = "base"
-    pickup: Literal["auto", "tawa-service-door", "tawa-dining-door"] = "auto"
-    destination: Literal["auto", "east-gate", "west-gate"] = "auto"
+    # Case checks these against the chosen dataset.
+    scenario: Name = "base"
+    pickup: Name = "auto"
+    destination: Name = "auto"
     mode: Literal["scooter", "motorcycle", "car", "walking"] = "scooter"
-    address_id: Literal["fixture", "en", "hi", "gu", "conflict", "unknown", "a", "c"] = "fixture"
+    address_id: Name = "fixture"
     position: (
-        tuple[
-            Annotated[float, Field(ge=73.194, le=73.206)],
-            Annotated[float, Field(ge=22.297, le=22.308)],
-        ]
+        tuple[Annotated[float, Field(ge=-180, le=180)], Annotated[float, Field(ge=-90, le=90)]]
         | None
     ) = None
     accuracy_m: float = Field(default=12, gt=0, le=200)
@@ -59,14 +77,24 @@ class Options(Strict):
 class Case(Strict):
     schema_version: Literal["1.0"]
     operation: Operation
-    dataset_id: Literal["neelkamal-fixture/1", "last_mile_synthetic"]
+    dataset_id: Literal["neelkamal-fixture/1", "last_mile_synthetic", "vadodara_demo"]
     inputs: Inputs
     options: Options
 
     @model_validator(mode="after")
     def dataset(self):
-        if (self.operation == "benchmark") != (self.dataset_id == "last_mile_synthetic"):
+        allowed = (RECORDED, REAL_MAP) if self.operation == "benchmark" else (FIXTURE, REAL_MAP)
+        if self.dataset_id not in allowed:
             raise ValueError("Dataset not available for operation")
+        if self.dataset_id == RECORDED:
+            return self
+        for name, choices in CHOICES[self.dataset_id].items():
+            if getattr(self.inputs, name) not in choices:
+                raise ValueError("Option not available for dataset")
+        if self.inputs.position:
+            (lon, lat), (west, south, east, north) = self.inputs.position, BOUNDS[self.dataset_id]
+            if not (west <= lon <= east and south <= lat <= north):
+                raise ValueError("Position outside the demo area")
         return self
 
 

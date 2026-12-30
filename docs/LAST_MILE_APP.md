@@ -25,10 +25,11 @@ flowchart TD
   CASE --> WORKER["One-use case worker"]
   WORKER --> LIB
   WORKER --> REPORT["Synthetic benchmark JSON"]
-  WORKER -.-> FK["Optional fieldkit.run_case"]
+  WORKER --> FK["fieldkit.run_case, if enabled"]
+  FK --> OSM["Packaged Vadodara map"]
 ```
 
-The core distribution and Go module are unchanged. The app imports the checked-out Python sources. The UI bundles its fonts, icons, charts and map code. There are no runtime map-provider requests. Streets, access reports, hours, entrances and the benchmark come from OpenTrace's Apache-2.0 fixtures. Trees, land cover and water are illustrative. No OpenStreetMap data or tiles are loaded. If adding OSM data, follow [the repository data policy](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/DATA_LICENSES.md), show [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) on the map and use a permitted tile service. Never send private viewport data to a public tile service.
+The core distribution and Go module are unchanged. The app imports the checked-out Python sources. The UI bundles its fonts, icons, charts and map code. There are no runtime map-provider requests. Streets, access reports, hours, entrances and the benchmark come from OpenTrace's Apache-2.0 fixtures. Trees, land cover and water are illustrative. This describes the default map. The [real map](#show-the-real-map) uses packaged OpenStreetMap and Overture data and shows its credit. No tiles are loaded in either mode. Never send private viewport data to a public tile service.
 
 ## Run locally
 
@@ -71,7 +72,7 @@ The private test starts a loopback server on port 7861 with a temporary token, p
 ## Publish a public Space
 
 1. Review the committed source tree and confirm the authenticated owner. Create a public Docker Space called `opentrace-ml-lastmile` on CPU Basic. Keep storage, dev mode and private upload settings off.
-2. From a clean checkout of the reviewed commit, run `python deploy/huggingface/package_space.py build/space`. Inspect `tar tzf build/space/opentrace-source.tar.gz`. The script archives only Python package sources, selected app sources and locks, the synthetic benchmark and license notices. No working-directory data, test files, credentials or screenshots enter the archive.
+2. From a clean checkout of the reviewed commit, run `python deploy/huggingface/package_space.py build/space`. Inspect `tar tzf build/space/opentrace-source.tar.gz`. The script archives only Python package sources, the packaged Vadodara map with its notice, selected app sources and locks, the synthetic benchmark and license notices. No working-directory data, test files, credentials or screenshots enter the archive.
 3. Run `docker build -t lastmile-space build/space` and smoke-test it as above. Upload only `Dockerfile`, `README.md` and `opentrace-source.tar.gz` from that directory to the Space root in one commit. The generated Dockerfile records the source revision and uses a scratch stage to unpack the reviewed sources. No PyPI release of OpenTrace is required.
 4. Check the build, startup, both probes and the rendered public UI. Verify that posting to `/api/upload/csv` returns 403. Roll back by redeploying all three files from a previously tested revision. GitHub Actions does not publish automatically.
 
@@ -91,7 +92,7 @@ Accuracy defaults to 10 m when absent. GPX uses that default. The private map ha
 
 The upload endpoint checks a bearer token and the `X-Trip-Consent: distance_audit` header before reading the body. The app does not intentionally write trip files or retain a trip database. It overwrites the mutable input buffer and ends the processing worker. Responses use no-store. Clear the trip in the UI, leave the lab and auditor, or let its five-minute browser timer expire. Close the browser and destroy the isolated environment after testing. Python, browser and transport buffers may contain temporary copies. Timer throttling is possible. These controls do not guarantee physical erasure of memory or remove the original file. Verify host-level disposal, swap, telemetry, backups and retention before testing real data.
 
-## Shared v1 contract and Fieldkit handoff
+## Shared v1 contract and Fieldkit
 
 ```bash
 curl -fsS http://127.0.0.1:7860/api/case -H 'Content-Type: application/json' -d '{
@@ -101,12 +102,33 @@ curl -fsS http://127.0.0.1:7860/api/case -H 'Content-Type: application/json' -d 
 }'
 ```
 
-The six operations are `validate_pin`, `rank_entrances`, `plan_route`, `process_trace`, `audit_trip` and `benchmark`. Benchmark uses `last_mile_synthetic`. Other operations use `neelkamal-fixture/1`. The app accepts WGS84 [longitude, latitude] within the demo area, metres, seconds, aware timestamps and integer paise. The public request model rejects extra fields, raw traces and free-form addresses. Address input matches the local example list before sending an ID. Unknown strings stay local and trigger confirmation. Options are reserved and currently empty.
+The six operations are `validate_pin`, `rank_entrances`, `plan_route`, `process_trace`, `audit_trip` and `benchmark`. On the default map, benchmark uses `last_mile_synthetic` and the others use `neelkamal-fixture/1`. The app accepts WGS84 [longitude, latitude] within the demo area, metres, seconds, aware timestamps and integer paise. The public request model rejects extra fields, raw traces and free-form addresses. Address input matches the local example list before sending an ID. Unknown strings stay local and trigger confirmation. Options are reserved and currently empty.
 
-1. After the separate backend lands, test `opentrace_ml.fieldkit.run_case(dict)` with all six operations in an isolated checkout. Add any needed app-only dependencies to the lock. Do not activate a backend that can return private records on the public Space.
-2. Set `LASTMILE_BACKEND=fieldkit` on staging and restart. [The adapter](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/adapter.py) forwards the validated request and validates the v1 response including status, data, geojson, warnings, provenance and metrics. A missing backend reports unavailable. No silent fallback or model training runs.
-3. Agree on operation-specific payloads. The envelope alone does not define UI fields. Normalize backend differences at the adapter boundary. The current UI expects plan summaries equivalent to LastMilePlan.as_dict(), street and entrance features with role and id, line roles to_pickup, delivery and walking, mode comparisons, trace frames, audit and payout, and the recorded benchmark shape. Inspect [the frontend client](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/api.ts). Add fixture-based integration checks before enabling new dataset IDs or options. Keep private ingestion separate.
-4. Repeat public and private controls, browser tests and reference comparisons. Unset the backend variable and restart to restore the offline library.
+### Show the real map
+
+```bash
+LASTMILE_BACKEND=fieldkit python -m uvicorn apps.lastmile.server:app --host 127.0.0.1 --port 7860 --no-access-log
+```
+
+The same seven views then show a small part of Gotri, Vadodara, on [open map data](FIELDKIT.md). The streets, buildings and gates are real. The orders, pins, gate reports, GPS and rates are invented, and the pages say so. In Docker, add `-e LASTMILE_BACKEND=fieldkit`. Without the variable the server keeps the fictional neighbourhood. One server shows one map, and a request for the other one is answered with `unavailable`.
+
+`apps/lastmile/real_map.py` is the only place that knows both formats. It sends requests that follow `spec/fieldkit/v1/` and arranges the answers for the screens. It does not route, rank or guess by itself.
+
+| Page | `run_case` operations |
+| --- | --- |
+| Overview, Route planner | `validate_pin`, `rank_entrances`, `plan_route` per vehicle, `process_trace`, `audit_trip` |
+| Pin intelligence, Navigation | `validate_pin`, `rank_entrances`, `plan_route` |
+| GPS laboratory, Payout auditor | the same three, then `process_trace` and `audit_trip` on simulated fixes |
+| ML benchmarks | `benchmark` with the suites `pins`, `gates` and `routing` |
+
+- The app requests use dataset `vadodara_demo` and their own scenarios: `base`, `wrong_pin`, `conflicting_address`, `gate_closed` and `all_gates_closed`. Pickups are points on public streets, not businesses. `GET /api/config` lists the options.
+- `GET /api/basemap` returns the streets and outlines once, about 0.9 MB. The page shows the credit for OpenStreetMap and Overture under every map, as [the data licence](https://github.com/vrajpatell/opentrace-ml/blob/main/DATA_LICENSES.md) requires. No tile service is called.
+- Every ride asks for confirmation, because turn bans are only partly mapped. When no permitted route is known, no line is drawn.
+- The clock is fixed, so the demo gives the same answers every day.
+- The unrestricted length and the list of rejected movements exist only for the fictional map. The real map shows what each permission rests on instead.
+- Private uploads work as before and are not matched to the real map.
+
+`tests/app/real_map_browser.py` drives this mode in Chromium against port 7862, or `DASHBOARD_URL`.
 
 ## Interpretation and blockers
 

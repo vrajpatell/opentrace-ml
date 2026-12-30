@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import {
   Crosshair,
   Layers,
@@ -19,6 +19,8 @@ import {
   type Frame,
   type Point,
   type Layer,
+  type Basemap,
+  PlaceContext,
   label,
   meters,
 } from "./api";
@@ -170,6 +172,120 @@ function backdrop(map: L.Map) {
   map.on("moveend resize zoomend", draw);
   draw();
 }
+type Marker = (
+  at: L.LatLngTuple,
+  kind: keyof typeof icons,
+  title: string,
+  side?: string,
+) => void;
+// The delivery itself, not the whole city: routes, gates, the pin and its building.
+function realBounds(result: Result, pinOnly: boolean) {
+  const bounds = L.latLngBounds([]);
+  const roles = pinOnly
+    ? ["footprint", "customer_pin", "pin_offer", "entrance"]
+    : ["to_pickup", "delivery", "walking", "footprint", "entrance"];
+  for (const f of result.geojson.features)
+    if (roles.includes(f.properties?.role))
+      bounds.extend(L.geoJSON(f).getBounds());
+  return bounds;
+}
+// Real streets and outlines on one canvas. Loaded from this server, never from tiles.
+function drawBase(m: L.Map, base: Basemap, names: boolean, mode?: string) {
+  const renderer = L.canvas({ padding: 0.3 });
+  const walk = ["footway", "path", "steps", "pedestrian"];
+  const main = ["primary", "secondary", "tertiary", "trunk"];
+  const streets = base.features.filter((f) => f.properties?.role === "street");
+  const add = (features: GeoJSON.Feature[], style: (p: any) => L.PathOptions) =>
+    L.geoJSON({ type: "FeatureCollection", features } as any, {
+      style: (f) => ({ renderer, ...style(f!.properties) }),
+      interactive: false,
+    }).addTo(m);
+  add(
+    base.features.filter((f) => f.properties?.role === "building"),
+    () => ({
+      color: "#cfd4cb",
+      weight: 0.7,
+      fillColor: "#dde0d8",
+      fillOpacity: 1,
+    }),
+  );
+  const width = (kind: string) =>
+    walk.includes(kind) ? 1.5 : main.includes(kind) ? 7 : 4;
+  add(streets, (p) => ({ color: "#bcc4bd", weight: width(p.kind) + 1.5 }));
+  add(streets, (p) => ({
+    color: main.includes(p.kind) ? "#fff2cd" : "#fff",
+    weight: width(p.kind),
+  }));
+  if (mode)
+    add(
+      streets.filter((f) => f.properties!.barred.includes(mode)),
+      () => ({ color: "#c55347", weight: 2.5, dashArray: "4 5" }),
+    );
+  if (!names) return;
+  // One label per named street, on its longest piece.
+  const longest = new Map<string, [number, L.LatLng]>();
+  for (const f of streets) {
+    const name = f.properties!.name;
+    if (!name) continue;
+    const line = (f.geometry as GeoJSON.LineString).coordinates.map((c) =>
+      L.latLng(c[1], c[0]),
+    );
+    const length = line[0].distanceTo(line[line.length - 1]);
+    if (length > (longest.get(name)?.[0] ?? 0))
+      longest.set(name, [length, L.latLngBounds(line).getCenter()]);
+  }
+  const placed: L.Point[] = [];
+  for (const [name, [, at]] of [...longest].sort((a, b) => b[1][0] - a[1][0])) {
+    const point = m.latLngToLayerPoint(at);
+    if (
+      placed.some(
+        (o) => Math.abs(o.x - point.x) < 135 && Math.abs(o.y - point.y) < 20,
+      )
+    )
+      continue;
+    placed.push(point);
+    const text = document.createElement("div");
+    text.textContent = name;
+    L.marker(at, {
+      interactive: false,
+      keyboard: false,
+      zIndexOffset: -2000,
+      icon: L.divIcon({
+        className: "roadLabel",
+        iconSize: [130, 16],
+        html: text,
+      }),
+    }).addTo(m);
+  }
+}
+function drawStops(
+  features: any[],
+  paths: any[],
+  plan: any,
+  pinPage: boolean,
+  marker: Marker,
+) {
+  const shut = (plan.dropoff.eliminated as any[])
+    .filter((e) => e.reasons.includes("reported_closed"))
+    .map((e) => e.entrance_id);
+  for (const f of features.filter((f) => f.properties.role === "entrance")) {
+    const { id, title } = f.properties,
+      closed = shut.includes(id);
+    marker(
+      latlng(f.geometry.coordinates),
+      closed ? "closed" : "gate",
+      closed ? title + " · Closed" : title,
+      "bottom",
+    );
+  }
+  if (pinPage) return;
+  const first = (role: string) =>
+    paths.find((x) => x.properties.role === role)?.geometry.coordinates;
+  const [ride, start, walk] = ["delivery", "to_pickup", "walking"].map(first);
+  if (ride) marker(latlng(ride[0]), "pickup", "Pickup");
+  if (start) marker(latlng(start[0]), "start", "Start");
+  if (walk) marker(latlng(walk.at(-1)), "stop", "Building");
+}
 export function GeoMap({
   result,
   onPin,
@@ -184,6 +300,9 @@ export function GeoMap({
     map = useRef<L.Map | null>(null),
     reset = useRef(() => {}),
     cursor = useRef<L.LayerGroup | null>(null);
+  const { site, base } = useContext(PlaceContext);
+  const real = !!site && !privateTrip;
+  const mode = result.data.mode;
   const [streets, setStreets] = useState(true),
     [large, setLarge] = useState(false);
   const action = useRef(onPin);
@@ -191,7 +310,7 @@ export function GeoMap({
   useEffect(() => {
     const m = (map.current = L.map(host.current!, {
       zoomSnap: 0.1,
-      minZoom: privateTrip ? 1 : 15,
+      minZoom: privateTrip ? 1 : real ? 13 : 15,
       maxZoom: 21,
       scrollWheelZoom: false,
       attributionControl: false,
@@ -204,6 +323,11 @@ export function GeoMap({
     L.control.zoom({ position: "bottomright" }).addTo(m);
     L.control.scale({ imperial: false, position: "bottomleft" }).addTo(m);
     m.on("click", (e) => {
+      if (site) {
+        const [west, south, east, north] = site.bounds;
+        if (!L.latLngBounds([south, west], [north, east]).contains(e.latlng))
+          return;
+      }
       if (action.current)
         action.current([+e.latlng.lng.toFixed(6), +e.latlng.lat.toFixed(6)]);
     });
@@ -216,14 +340,17 @@ export function GeoMap({
         });
         return;
       }
-      const bounds = L.latLngBounds([xy(-245, 88), xy(196, 515)]);
+      const bounds = real
+        ? realBounds(result, !!onPin)
+        : L.latLngBounds([xy(-245, 88), xy(196, 515)]);
       if (onPin) bounds.extend(latlng(result.data.pin));
       if (frames) frames.forEach((f) => bounds.extend(latlng(f.raw)));
       m.fitBounds(bounds, { padding: [35, 40], animate: false });
     };
     reset.current();
     if (!privateTrip) {
-      backdrop(m);
+      if (!real) backdrop(m);
+      else if (base) drawBase(m, base, streets, detailed ? mode : undefined);
       const features = result.geojson.features as any[];
       const roads = features.filter((x) => x.properties.role === "street");
       for (const casing of [true, false])
@@ -266,7 +393,7 @@ export function GeoMap({
               }).addTo(m);
           }
         }
-      if (streets) {
+      if (streets && !real) {
         for (const [x, y, name, angle] of [
           [-113, 498, "Mill Road", 0],
           [-242, 352, "West Lane", -90],
@@ -295,7 +422,7 @@ export function GeoMap({
           }).addTo(m);
         }
       }
-      if (onPin)
+      if (onPin || real)
         for (const f of features.filter(
           (f) => f.properties.role === "footprint",
         ))
@@ -306,6 +433,18 @@ export function GeoMap({
               dashArray: "4 3",
               fillOpacity: 0.12,
             },
+            interactive: false,
+          }).addTo(m);
+      if (onPin)
+        for (const f of features.filter(
+          (f) => f.properties.role === "pin_offer",
+        ))
+          L.circleMarker(latlng(f.geometry.coordinates), {
+            radius: 13,
+            color: "#2463ce",
+            weight: 2,
+            dashArray: "3 4",
+            fill: false,
             interactive: false,
           }).addTo(m);
       const paths = features.filter((f) =>
@@ -360,42 +499,46 @@ export function GeoMap({
         features.find((f) => f.properties.id === id)?.geometry.coordinates;
       const p = result.data.plan;
       if (!frames) {
-        if (p.pickup?.selected)
+        if (real) {
+          drawStops(features, paths, p, !!onPin, marker);
+        } else if (p.pickup?.selected)
           marker(
             latlng(entrance(p.pickup.selected.entrance_id)),
             "pickup",
             "Tawa Junction",
           );
-        const closed = p.dropoff?.eliminated?.some(
-          (e: any) =>
-            e.entrance_id === "west-gate" &&
-            e.reasons.includes("reported_closed"),
-        );
-        marker(
-          latlng(entrance("west-gate")),
-          closed ? "closed" : "gate",
-          closed ? "West · Closed" : "West gate",
-          "bottom",
-        );
-        marker(
-          latlng(entrance("east-gate")),
-          "gate",
-          "East gate",
-          detailed ? "top" : "bottom",
-        );
-        const end = paths.find((x) => x.properties.role === "walking");
-        if (end && !onPin)
-          marker(
-            latlng(end.geometry.coordinates.at(-1)),
-            "stop",
-            "Tower " + p.final_stop.building_id.at(-1).toUpperCase(),
+        if (!real) {
+          const closed = p.dropoff?.eliminated?.some(
+            (e: any) =>
+              e.entrance_id === "west-gate" &&
+              e.reasons.includes("reported_closed"),
           );
-        const start = paths.find((x) => x.properties.role === "to_pickup");
-        if (start && !onPin)
-          marker(latlng(start.geometry.coordinates[0]), "start", "Start");
-        if (detailed) {
-          marker(xy(0, 260), "closed", "Divider", "right");
-          marker(xy(0, 500), "closed", "Turn ban");
+          marker(
+            latlng(entrance("west-gate")),
+            closed ? "closed" : "gate",
+            closed ? "West · Closed" : "West gate",
+            "bottom",
+          );
+          marker(
+            latlng(entrance("east-gate")),
+            "gate",
+            "East gate",
+            detailed ? "top" : "bottom",
+          );
+          const end = paths.find((x) => x.properties.role === "walking");
+          if (end && !onPin)
+            marker(
+              latlng(end.geometry.coordinates.at(-1)),
+              "stop",
+              "Tower " + p.final_stop.building_id.at(-1).toUpperCase(),
+            );
+          const start = paths.find((x) => x.properties.role === "to_pickup");
+          if (start && !onPin)
+            marker(latlng(start.geometry.coordinates[0]), "start", "Start");
+          if (detailed) {
+            marker(xy(0, 260), "closed", "Divider", "right");
+            marker(xy(0, 500), "closed", "Turn ban");
+          }
         }
         if (onPin) {
           const pos = latlng(result.data.pin);
@@ -405,7 +548,7 @@ export function GeoMap({
             fillOpacity: 0.18,
             interactive: false,
           }).addTo(m);
-          marker(pos, "pin", "Pin");
+          marker(pos, "pin", "Pin", real ? "right" : "top");
         }
       }
     }
@@ -448,6 +591,8 @@ export function GeoMap({
     detailed,
     privateTrip,
     !!onPin,
+    site,
+    base,
   ]);
   const current = frames?.[index];
   useEffect(() => {
@@ -546,7 +691,18 @@ export function GeoMap({
         <small>
           {privateTrip
             ? "Private · no basemap"
-            : "OpenTrace ML · Fictional map"}
+            : !real
+              ? "OpenTrace ML · Fictional map"
+              : null}
+          {real && (
+            <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noreferrer"
+            >
+              {base?.attribution ?? result.provenance.attribution}
+            </a>
+          )}
         </small>
       </div>
     </section>

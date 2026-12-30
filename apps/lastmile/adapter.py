@@ -2,7 +2,7 @@
 
 import json
 import os
-import random
+from contextlib import suppress
 from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
@@ -12,8 +12,8 @@ from opentrace_ml.lastmile import synthetic as s
 from opentrace_ml.lastmile.contracts import jsonable
 from opentrace_ml.lastmile.entrances import assess_by_road
 
-from .contract import Case, Result, envelope
-from .traces import analyze
+from .contract import REAL_MAP, Case, envelope
+from .traces import analyze, simulated_fixes
 
 REPORT = Path(__file__).resolve().parents[2] / "benchmarks/last_mile_synthetic.json"
 ADDRESSES = {
@@ -94,46 +94,48 @@ def alternatives(plan, args, profile):
 
 
 def recording(plan, inputs, network, profile):
-    fixes = s.synthetic_fixes(
+    fixes = simulated_fixes(
         plan.geometry["delivery"],
-        start=s.DEMO_NOW + timedelta(seconds=300 + plan.pickup_path.assumed_duration_s),
-        speed_m_s=profile.assumed_speed_m_s,
-        accuracy_m=4,
-        noise_m=2,
-        rng=random.Random(7),
+        s.DEMO_NOW + timedelta(seconds=300 + plan.pickup_path.assumed_duration_s),
+        profile.assumed_speed_m_s,
+        inputs.signal,
     )
-    signal = inputs.signal
-    for i, f in enumerate(fixes):
-        if signal == "jump" and i == len(fixes) // 2:
-            fixes[i] = replace(f, longitude=f.longitude + 0.002)
-        elif signal == "drift":
-            fixes[i] = replace(f, longitude=f.longitude + 0.00035 * i / len(fixes))
-    if signal == "gps_gap":
-        fixes = [f for i, f in enumerate(fixes) if not 15 < i < 35]
     return analyze(
         fixes,
         inputs.card,
         network=network,
         profile=profile,
         planned=plan.delivery_path.distance_m,
-        offline=signal == "outage",
+        offline=inputs.signal == "outage",
+    )
+
+
+def fieldkit_enabled():
+    return os.getenv("LASTMILE_BACKEND") == "fieldkit"
+
+
+def missing_backend():
+    return envelope(
+        {}, {"source": "fieldkit"}, status="unavailable", warnings=["Fieldkit is not installed."]
     )
 
 
 def dashboard(case: Case):
-    if os.getenv("LASTMILE_BACKEND") == "fieldkit":
+    if fieldkit_enabled():
         try:
             from opentrace_ml.fieldkit import run_case
         except ImportError:
-            return envelope(
-                {},
-                {"source": "fieldkit"},
-                status="unavailable",
-                warnings=["Fieldkit is not installed."],
-            )
-        return Result.model_validate(
-            run_case(case.model_dump(mode="json", exclude_unset=True))
-        ).model_dump()
+            return missing_backend()
+        from . import real_map
+
+        return real_map.dashboard(case, run_case)
+    if case.dataset_id == REAL_MAP:
+        return envelope(
+            {},
+            {"source": "dashboard"},
+            status="unavailable",
+            warnings=["The real map needs the fieldkit backend."],
+        )
     source = {
         "dataset": case.dataset_id,
         "synthetic": True,
@@ -239,3 +241,11 @@ def dashboard(case: Case):
         warnings=warnings,
         metrics={"delivery_m": plan.delivery_path.distance_m if plan.delivery_path else None},
     )
+
+
+if fieldkit_enabled():
+    # The server preloads this module, so request workers start with the map in memory.
+    with suppress(ImportError):
+        from . import real_map
+
+        real_map.warm()

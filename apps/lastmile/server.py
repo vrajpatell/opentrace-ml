@@ -129,22 +129,52 @@ def health():
 
 @app.get("/readyz")
 def ready():
-    from .adapter import REPORT
+    from .adapter import REPORT, fieldkit_enabled
 
     if not REPORT.is_file() or not (STATIC / "index.html").is_file():
         raise HTTPException(503, "Missing application assets")
+    if fieldkit_enabled():
+        try:
+            from .real_map import warm
+
+            warm()
+        except (ImportError, LookupError, OSError, ValueError):
+            raise HTTPException(503, "Missing map data") from None
     return {"status": "ready"}
 
 
 @app.get("/api/config")
 def config():
-    from .adapter import ADDRESSES
+    from .adapter import ADDRESSES, fieldkit_enabled
 
-    return {
+    settings = {
         "private": PRIVATE,
         "addresses": ADDRESSES,
         "engine": os.getenv("LASTMILE_BACKEND", "lastmile"),
+        "site": None,
     }
+    if fieldkit_enabled():
+        try:
+            from . import real_map
+        except ImportError:
+            return settings
+        settings.update(site=real_map.SITE, addresses=real_map.ADDRESSES)
+    return settings
+
+
+@app.get("/api/basemap")
+def basemap():
+    """Open map data for the background. It is the same for everyone and holds no request."""
+    from .adapter import fieldkit_enabled
+
+    if not fieldkit_enabled():
+        raise HTTPException(404, "No basemap for this backend")
+    try:
+        from .real_map import basemap as build
+
+        return JSONResponse(build())
+    except (ImportError, LookupError, OSError, ValueError):
+        raise HTTPException(503, "Missing map data") from None
 
 
 @app.post("/api/case")

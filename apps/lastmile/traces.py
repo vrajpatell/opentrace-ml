@@ -3,13 +3,16 @@
 import csv
 import io
 import json
+import random
 import secrets
+from dataclasses import replace
 from datetime import datetime
 
 from defusedxml import ElementTree
 
 from opentrace_ml import lastmile as lm
 from opentrace_ml.hmm_matching import HMMMapMatcher
+from opentrace_ml.lastmile import synthetic as s
 from opentrace_ml.lastmile.contracts import jsonable
 from opentrace_ml.models import GeoPoint
 from opentrace_ml.trace import TraceCleaningConfig, prepare_trace
@@ -124,6 +127,26 @@ def playback(fixes, network, profile, offline):
     return frames, observed
 
 
+def simulated_fixes(line_points, start, speed_m_s, signal):
+    """Invented GPS along a planned ride, with the fault the visitor chose."""
+    fixes = s.synthetic_fixes(
+        line_points,
+        start=start,
+        speed_m_s=speed_m_s,
+        accuracy_m=4,
+        noise_m=2,
+        rng=random.Random(7),
+    )
+    for i, f in enumerate(fixes):
+        if signal == "jump" and i == len(fixes) // 2:
+            fixes[i] = replace(f, longitude=f.longitude + 0.002)
+        elif signal == "drift":
+            fixes[i] = replace(f, longitude=f.longitude + 0.00035 * i / len(fixes))
+    if signal == "gps_gap":
+        fixes = [f for i, f in enumerate(fixes) if not 15 < i < 35]
+    return fixes
+
+
 def analyze(fixes, card, *, network=None, profile=lm.SCOOTER, planned=None, offline=False):
     start, end = fixes[0].observed_at, fixes[-1].observed_at
     audit = lm.audit_distance(
@@ -138,18 +161,7 @@ def analyze(fixes, card, *, network=None, profile=lm.SCOOTER, planned=None, offl
     )
     if network is None:
         card = replace_basis(card)
-    policy = lm.PayoutPolicy(
-        "illustrative",
-        "1",
-        start.date(),
-        card.base,
-        0,
-        (lm.DistanceSlab(card.threshold_m, card.first), lm.DistanceSlab(None, card.next)),
-        frozenset({lm.LegKind.DELIVERY}),
-        lm.DistanceBasis(card.basis),
-        waiting=lm.WaitingCharge(0, card.wait_rate),
-        incentives=(lm.Incentive("bonus", card.incentive),),
-    )
+    policy = payout_policy(card, start.date())
     payout = lm.reconcile_payout(
         policy, completed_at=end, reported_paise=card.reported, audit=audit, waiting_s=card.wait_s
     )
@@ -162,6 +174,22 @@ def analyze(fixes, card, *, network=None, profile=lm.SCOOTER, planned=None, offl
         "payout": jsonable(payout),
         "basis": card.basis,
     }
+
+
+def payout_policy(card, effective_from):
+    """The fictional rate card as a library policy."""
+    return lm.PayoutPolicy(
+        "illustrative",
+        "1",
+        effective_from,
+        card.base,
+        0,
+        (lm.DistanceSlab(card.threshold_m, card.first), lm.DistanceSlab(None, card.next)),
+        frozenset({lm.LegKind.DELIVERY}),
+        lm.DistanceBasis(card.basis),
+        waiting=lm.WaitingCharge(0, card.wait_rate),
+        incentives=(lm.Incentive("bonus", card.incentive),),
+    )
 
 
 def replace_basis(card):

@@ -9,7 +9,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 HERE = Path(__file__).parent
 UI = "apps/lastmile/"
-FILES = ["LICENSE", "NOTICE", "benchmarks/last_mile_synthetic.json"]
+FILES = ["LICENSE", "NOTICE", "DATA_LICENSES.md", "benchmarks/last_mile_synthetic.json"]
+# Open map data for LASTMILE_BACKEND=fieldkit. Its own NOTICE.md travels with it.
+MAP = "src/opentrace_ml/fieldkit/data/vadodara_demo/"
 FILES.extend(
     UI + name
     for name in (
@@ -26,6 +28,7 @@ FILES.extend(
         "tsconfig.json",
         "requirements.txt",
         "adapter.py",
+        "real_map.py",
         "server.py",
         "traces.py",
         "contract.py",
@@ -39,7 +42,7 @@ def bundle(target: Path):
     names = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", sha, "src/opentrace_ml"], cwd=ROOT, text=True
     ).splitlines()
-    files = FILES + [n for n in names if n.endswith(".py")]
+    files = FILES + [n for n in names if n.endswith(".py") or n.startswith(MAP)]
     archive = target / "opentrace-source.tar.gz"
     subprocess.run(
         ["git", "archive", "--format=tar.gz", "-o", str(archive.resolve()), sha, *files],

@@ -12,7 +12,7 @@ RUN useradd --uid 1000 --create-home app
 WORKDIR /app
 COPY apps/lastmile/requirements.txt ./
 RUN pip install --no-cache-dir --only-binary=:all: -r requirements.txt && pip check
-COPY LICENSE NOTICE ./
+COPY LICENSE NOTICE DATA_LICENSES.md ./
 COPY src/opentrace_ml/ ./src/opentrace_ml/
 COPY benchmarks/last_mile_synthetic.json ./benchmarks/
 COPY apps/lastmile/*.py ./apps/lastmile/
