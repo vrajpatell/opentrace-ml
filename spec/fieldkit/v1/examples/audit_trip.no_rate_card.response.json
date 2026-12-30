@@ -1,0 +1,112 @@
+{
+ "schema_version": "1.0",
+ "status": "needs_confirmation",
+ "data": {
+  "audit": {
+   "displayed_m": null,
+   "planned_m": null,
+   "rerouted_m": [],
+   "raw_gps_m": 1457.719021,
+   "cleaned_m": 1432.81203,
+   "matched_m": 1427.364907,
+   "matched_inferred_m": 0,
+   "matched_s": 240.0,
+   "uncertainty_m": 34.288385,
+   "duration_s": 240.0,
+   "observed_s": 240.0,
+   "unclassified_s": 240.0,
+   "legs": [],
+   "missing": [],
+   "portions": [
+    {
+     "edge_id": "mill-lane#0-",
+     "length_m": 271.0,
+     "inferred": false
+    },
+    {
+     "edge_id": "opening-0#0-",
+     "length_m": 14.0,
+     "inferred": false
+    },
+    {
+     "edge_id": "station-road-east#0+",
+     "length_m": 300.0,
+     "inferred": false
+    },
+    {
+     "edge_id": "station-road-east#1+",
+     "length_m": 300.0,
+     "inferred": false
+    },
+    {
+     "edge_id": "station-road-east#2+",
+     "length_m": 300.0,
+     "inferred": false
+    },
+    {
+     "edge_id": "east-road#0+",
+     "length_m": 120.0,
+     "inferred": false
+    },
+    {
+     "edge_id": "east-road#1+",
+     "length_m": 122.4,
+     "inferred": false
+    }
+   ],
+   "duplicates_removed": 0,
+   "conflicting_removed": 0,
+   "inaccurate_removed": 0,
+   "implausible_removed": 0,
+   "reasons": [
+    "leg_unclassified"
+   ],
+   "coverage": 1.0
+  },
+  "payout": {
+   "status": "indeterminate",
+   "policy_id": null,
+   "policy_version": null,
+   "eligible_distance_m": null,
+   "expected_paise": null,
+   "reported_paise": 1900,
+   "difference_paise": null,
+   "expected_range_paise": null,
+   "items": [],
+   "reasons": [
+    "policy_missing"
+   ]
+  }
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": []
+ },
+ "warnings": [
+  {
+   "code": "no_payout_policy",
+   "message": "Without the rate card no expected payout is given"
+  },
+  {
+   "code": "difference_is_not_proof",
+   "message": "A difference is a question for support, not evidence of wrongdoing"
+  }
+ ],
+ "provenance": {
+  "dataset_id": "synthetic_town",
+  "dataset_version": "1.0.0",
+  "evidence": "synthetic",
+  "created_at": "2026-11-30T18:30:00+00:00",
+  "attribution": "OpenTrace ML contributors",
+  "sources": [
+   {
+    "name": "OpenTrace ML synthetic town",
+    "version": "1",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "operation": "audit_trip",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}

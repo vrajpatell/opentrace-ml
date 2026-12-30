@@ -270,7 +270,8 @@ connection to any delivery company.
 
 - Consented, labelled field trials: pin versus true gate, and trips with a wheel-measured
   distance. This is what stands between synthetic results and real ones.
-- Turn restrictions from OpenStreetMap relations in `from_osmnx`.
+- Turn restrictions from OpenStreetMap relations in `from_osmnx`. The
+  [fieldkit](FIELDKIT.md) already reads them from raw OSM files.
 - Address examples and spelling variants from more cities and scripts.
 - Waiting for a gate to open, as an option in the router.
 - Tests of tracking on real phones with background limits.

@@ -1,0 +1,21 @@
+{
+ "schema_version": "1.0",
+ "operation": "plan_route",
+ "dataset_id": "vadodara_demo",
+ "inputs": {
+  "origin": {
+   "position": [
+    73.130247,
+    22.3130165
+   ],
+   "accuracy_m": 8.0
+  },
+  "destination": {
+   "destination_id": "0596ae04-f4ed-4001-8cc9-35cb8e8c83e0"
+  }
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30",
+  "alternatives": 1
+ }
+}

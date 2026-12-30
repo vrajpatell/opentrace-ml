@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/plan_route.schema.json",
+  "title": "OpenTrace ML fieldkit contract 1.0: plan_route",
+  "description": "Plan a permitted ride, with a pickup and a final walk when needed. A forbidden road is never returned; an unknown one is listed for confirmation.",
+  "$defs": {
+    "request": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/request"
+        },
+        {
+          "properties": {
+            "operation": {
+              "const": "plan_route"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "origin",
+                "destination"
+              ],
+              "properties": {
+                "origin": {
+                  "$ref": "common.schema.json#/$defs/observation"
+                },
+                "pickup": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [],
+                  "properties": {
+                    "position": {
+                      "$ref": "common.schema.json#/$defs/position"
+                    },
+                    "destination_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "address": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "position"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "destination_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "address"
+                      ]
+                    }
+                  ]
+                },
+                "destination": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [],
+                  "properties": {
+                    "position": {
+                      "$ref": "common.schema.json#/$defs/position"
+                    },
+                    "destination_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "address": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "anyOf": [
+                    {
+                      "required": [
+                        "position"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "destination_id"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "address"
+                      ]
+                    }
+                  ]
+                },
+                "closures": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/closure"
+                  },
+                  "maxItems": 200
+                },
+                "depart_at": {
+                  "anyOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/timestamp"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "handling_s": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "description": "Wait at the pickup; 300 when absent."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "vehicle": {
+                  "$ref": "common.schema.json#/$defs/vehicle"
+                },
+                "algorithm": {
+                  "enum": [
+                    "astar",
+                    "dijkstra",
+                    "bidirectional"
+                  ]
+                },
+                "alternatives": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "now": {
+                  "anyOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/timestamp",
+                      "description": "Decision time. The current time when absent."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "inputs"
+          ]
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "vehicle",
+        "distance_m",
+        "assumed_duration_s",
+        "legs",
+        "alternatives",
+        "questions",
+        "algorithm"
+      ],
+      "properties": {
+        "vehicle": {
+          "$ref": "common.schema.json#/$defs/vehicle"
+        },
+        "distance_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "assumed_duration_s": {
+          "type": "number",
+          "minimum": 0,
+          "description": "From a fixed speed. Not an arrival time."
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "mode",
+              "distance_m",
+              "assumed_duration_s",
+              "streets",
+              "unconfirmed_edge_ids",
+              "permission_basis_m"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "to_pickup",
+                  "to_destination",
+                  "alternative"
+                ]
+              },
+              "mode": {
+                "enum": [
+                  "ride",
+                  "walk"
+                ]
+              },
+              "distance_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "assumed_duration_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "streets": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "unconfirmed_edge_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "permission_basis_m": {
+                "description": "Metres whose permission rests on a tag, or only on the road class.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "stop_concerns": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "fast_road",
+                    "bridge_or_tunnel",
+                    "near_junction",
+                    "narrow"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "role",
+              "mode",
+              "distance_m",
+              "assumed_duration_s",
+              "streets",
+              "unconfirmed_edge_ids",
+              "permission_basis_m"
+            ],
+            "properties": {
+              "role": {
+                "enum": [
+                  "to_pickup",
+                  "to_destination",
+                  "alternative"
+                ]
+              },
+              "mode": {
+                "enum": [
+                  "ride",
+                  "walk"
+                ]
+              },
+              "distance_m": {
+                "type": "number",
+                "minimum": 0
+              },
+              "assumed_duration_s": {
+                "type": "number",
+                "minimum": 0
+              },
+              "streets": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "unconfirmed_edge_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "permission_basis_m": {
+                "description": "Metres whose permission rests on a tag, or only on the road class.",
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "stop_concerns": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "fast_road",
+                    "bridge_or_tunnel",
+                    "near_junction",
+                    "narrow"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "confirm_pickup_entrance",
+              "confirm_destination_entrance",
+              "final_walk_not_mapped",
+              "confirm_unverified_roads",
+              "check_turn_signs"
+            ]
+          }
+        },
+        "algorithm": {
+          "enum": [
+            "astar",
+            "dijkstra",
+            "bidirectional"
+          ]
+        }
+      }
+    },
+    "response": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/response"
+        },
+        {
+          "anyOf": [
+            {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/data"
+                }
+              }
+            },
+            {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unavailable",
+                    "error"
+                  ]
+                },
+                "data": {
+                  "$ref": "common.schema.json#/$defs/failure"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -67,6 +67,21 @@ Last-mile delivery (experimental, tested on synthetic data only):
   `DecodeLocationObservation` and `DecodePayoutPolicy`, checked against the same fixture
   as Python. JSON Schema in `spec/v1/lastmile.schema.json`.
 
+Fieldkit (experimental; real maps, simulated deliveries):
+
+- New package `opentrace_ml.fieldkit`: city datasets from Overture Maps, OpenStreetMap
+  files and Google Open Buildings with manifests and checksums; pin checks against
+  building outlines; faster permitted routing with walking legs and alternatives; trace
+  smoothing; English, Hindi and Gujarati place names; a private store for consented field
+  trips. See `docs/FIELDKIT.md`.
+- `fieldkit.run_case`, a JSON entry point with six operations. Schemas and examples are in
+  `spec/fieldkit/v1`.
+- Reports in `benchmarks/fieldkit`, kept apart by kind of evidence. No field trips have
+  been collected yet. See `docs/FIELD_EVALUATION.md`.
+- A 345 KB extract of central Vadodara ships with the package under ODbL and CDLA terms,
+  so the licence field of the distribution now names them. Code stays Apache-2.0.
+- Optional extra `fieldkit` (pyarrow, osmium) for preparing map data only.
+
 No exported model format changed. Direct models, blended ensembles, and
 conformal intervals have no Go export yet.
 

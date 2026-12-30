@@ -1,0 +1,743 @@
+{
+ "schema_version": "1.0",
+ "status": "ok",
+ "data": {
+  "suite": "pins",
+  "cases": 100,
+  "seed": 1,
+  "evidence": "synthetic",
+  "simulated_events": true
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": []
+ },
+ "warnings": [
+  {
+   "code": "simulated_events",
+   "message": "Deliveries are simulated; this is not field accuracy"
+  }
+ ],
+ "provenance": {
+  "dataset_id": "synthetic_town",
+  "dataset_version": "1.0.0",
+  "evidence": "synthetic",
+  "created_at": "2026-11-30T18:30:00+00:00",
+  "attribution": "OpenTrace ML contributors",
+  "sources": [
+   {
+    "name": "OpenTrace ML synthetic town",
+    "version": "1",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "operation": "benchmark",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {
+  "baseline_core_fixed_margin": {
+   "asks_customer": {
+    "recall": {
+     "value": 0.88,
+     "low": 0.7004,
+     "high": 0.9583,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.0267,
+     "low": 0.0073,
+     "high": 0.0921,
+     "cases": 75
+    },
+    "precision": {
+     "value": 0.9167,
+     "low": 0.7415,
+     "high": 0.9768,
+     "cases": 24
+    },
+    "f1": 0.898,
+    "decision_coverage": {
+     "value": 1.0,
+     "low": 0.963,
+     "high": 1.0,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.7,
+     "low": 0.3968,
+     "high": 0.8922,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 0.6667,
+     "low": 0.3,
+     "high": 0.9032,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.7575,
+     "high": 1.0,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   },
+   "firm_mismatch": {
+    "recall": {
+     "value": 0.6,
+     "low": 0.4074,
+     "high": 0.766,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.0,
+     "low": 0.0,
+     "high": 0.0487,
+     "cases": 75
+    },
+    "precision": {
+     "value": 1.0,
+     "low": 0.7961,
+     "high": 1.0,
+     "cases": 15
+    },
+    "f1": 0.75,
+    "decision_coverage": {
+     "value": 0.91,
+     "low": 0.8377,
+     "high": 0.9519,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.2,
+     "low": 0.0567,
+     "high": 0.5098,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 0.1667,
+     "low": 0.0301,
+     "high": 0.5635,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.0,
+     "low": 0.0,
+     "high": 0.6576,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 0.8333,
+     "low": 0.552,
+     "high": 0.953,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 0.6667,
+     "low": 0.3,
+     "high": 0.9032,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   }
+  },
+  "baseline_50_m_rule": {
+   "asks_customer": {
+    "recall": {
+     "value": 0.84,
+     "low": 0.6535,
+     "high": 0.936,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.1067,
+     "low": 0.055,
+     "high": 0.1966,
+     "cases": 75
+    },
+    "precision": {
+     "value": 0.7241,
+     "low": 0.5428,
+     "high": 0.853,
+     "cases": 29
+    },
+    "f1": 0.7778,
+    "decision_coverage": {
+     "value": 1.0,
+     "low": 0.963,
+     "high": 1.0,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.6,
+     "low": 0.3127,
+     "high": 0.8318,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 0.6667,
+     "low": 0.3,
+     "high": 0.9032,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.7575,
+     "high": 1.0,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   }
+  },
+  "likelihood": {
+   "asks_customer": {
+    "recall": {
+     "value": 0.96,
+     "low": 0.8046,
+     "high": 0.9929,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.04,
+     "low": 0.0137,
+     "high": 0.1111,
+     "cases": 75
+    },
+    "precision": {
+     "value": 0.8889,
+     "low": 0.7194,
+     "high": 0.9615,
+     "cases": 27
+    },
+    "f1": 0.9231,
+    "decision_coverage": {
+     "value": 1.0,
+     "low": 0.963,
+     "high": 1.0,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.9,
+     "low": 0.5958,
+     "high": 0.9821,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.7575,
+     "high": 1.0,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   },
+   "firm_mismatch": {
+    "recall": {
+     "value": 0.92,
+     "low": 0.7503,
+     "high": 0.9778,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.0133,
+     "low": 0.0024,
+     "high": 0.0717,
+     "cases": 75
+    },
+    "precision": {
+     "value": 0.9583,
+     "low": 0.7976,
+     "high": 0.9926,
+     "cases": 24
+    },
+    "f1": 0.9388,
+    "decision_coverage": {
+     "value": 0.97,
+     "low": 0.9155,
+     "high": 0.9897,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.8,
+     "low": 0.4902,
+     "high": 0.9433,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 0.8333,
+     "low": 0.4365,
+     "high": 0.9699,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.7575,
+     "high": 1.0,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   },
+   "calibration_error": 0.0531
+  },
+  "likelihood_with_arrivals": {
+   "asks_customer": {
+    "recall": {
+     "value": 0.96,
+     "low": 0.8046,
+     "high": 0.9929,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.04,
+     "low": 0.0137,
+     "high": 0.1111,
+     "cases": 75
+    },
+    "precision": {
+     "value": 0.8889,
+     "low": 0.7194,
+     "high": 0.9615,
+     "cases": 27
+    },
+    "f1": 0.9231,
+    "decision_coverage": {
+     "value": 1.0,
+     "low": 0.963,
+     "high": 1.0,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.9,
+     "low": 0.5958,
+     "high": 0.9821,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.7575,
+     "high": 1.0,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   },
+   "firm_mismatch": {
+    "recall": {
+     "value": 0.92,
+     "low": 0.7503,
+     "high": 0.9778,
+     "cases": 25
+    },
+    "false_positive_rate": {
+     "value": 0.0133,
+     "low": 0.0024,
+     "high": 0.0717,
+     "cases": 75
+    },
+    "precision": {
+     "value": 0.9583,
+     "low": 0.7976,
+     "high": 0.9926,
+     "cases": 24
+    },
+    "f1": 0.9388,
+    "decision_coverage": {
+     "value": 0.97,
+     "low": 0.9155,
+     "high": 0.9897,
+     "cases": 100
+    },
+    "recall_30_100_m": {
+     "value": 0.8,
+     "low": 0.4902,
+     "high": 0.9433,
+     "cases": 10
+    },
+    "recall_30_100_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_30_100_m_accuracy_15_30_m": {
+     "value": 0.8333,
+     "low": 0.4365,
+     "high": 0.9699,
+     "cases": 6
+    },
+    "recall_30_100_m_accuracy_30_80_m": {
+     "value": 0.5,
+     "low": 0.0945,
+     "high": 0.9055,
+     "cases": 2
+    },
+    "recall_100_300_m": {
+     "value": 1.0,
+     "low": 0.7575,
+     "high": 1.0,
+     "cases": 12
+    },
+    "recall_100_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.5101,
+     "high": 1.0,
+     "cases": 4
+    },
+    "recall_100_300_m_accuracy_15_30_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_100_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.6097,
+     "high": 1.0,
+     "cases": 6
+    },
+    "recall_over_300_m": {
+     "value": 1.0,
+     "low": 0.4385,
+     "high": 1.0,
+     "cases": 3
+    },
+    "recall_over_300_m_accuracy_5_15_m": {
+     "value": 1.0,
+     "low": 0.3424,
+     "high": 1.0,
+     "cases": 2
+    },
+    "recall_over_300_m_accuracy_15_30_m": {
+     "value": null,
+     "low": null,
+     "high": null,
+     "cases": 0
+    },
+    "recall_over_300_m_accuracy_30_80_m": {
+     "value": 1.0,
+     "low": 0.2065,
+     "high": 1.0,
+     "cases": 1
+    }
+   },
+   "calibration_error": 0.0531
+  },
+  "cases_with_past_arrivals": 52
+ }
+}

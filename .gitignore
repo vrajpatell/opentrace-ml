@@ -9,3 +9,6 @@ build/
 data/
 
 site/
+
+# The small, licensed demonstration extract ships with the package.
+!src/opentrace_ml/fieldkit/data/

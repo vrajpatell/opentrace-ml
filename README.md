@@ -29,6 +29,7 @@ the stack.
 | Map matching | Engine-independent contract plus a built-in HMM (Newson–Krumm) matcher for custom or OSMnx road networks |
 | Routing | Score route reliability from damage, congestion, map uncertainty, and distance with configurable or fitted weights |
 | Last-mile delivery (experimental) | Choose a reachable pickup counter and gate, route only where riding is permitted, track through signal loss, and compare payouts with a rate card you supply. Offline; tested on synthetic data only. [Guide](docs/LAST_MILE.md) |
+| Real maps for last-mile delivery (experimental) | Prepare a city from open map data, check customer pins against buildings, route on real streets, and call it all through one JSON function. Maps are real; deliveries in the tests are simulated. [Guide](docs/FIELDKIT.md) |
 | Command line | `opentrace-ml` tools to split RDD2022, run RTMDet checkpoints, score detections, and run the last-mile demo |
 | Go execution core | Run trace, geospatial, routing, map-matching, GPX, GeoJSON, and metric operations without Python or CGo |
 
@@ -392,6 +393,7 @@ source for editing OpenStreetMap. OpenTrace does not upload them to OSM.
 | `hazards.py` | Clustering repeated detections into road hazards |
 | `hmm_matching.py` | HMM map matching over directed road networks |
 | `lastmile/` | Experimental last-mile planning, tracking, distance audit, and payout checks |
+| `fieldkit/` | Experimental map datasets, pin checks, fast permitted routing, and the `run_case` JSON contract |
 | `cli.py` | `opentrace-ml` command-line tools |
 | `baselines.py` | Persistence and seasonal-naive reference forecasts |
 | `ensemble.py` | Dynamic-programming horizon selection and parallel candidate training |

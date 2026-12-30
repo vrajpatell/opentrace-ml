@@ -1,0 +1,36 @@
+{
+ "schema_version": "1.0",
+ "operation": "process_trace",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "fixes": [
+   {
+    "position": [
+     73.2000037,
+     22.3025631
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:00+05:30"
+   },
+   {
+    "position": [
+     73.1999638,
+     22.302284
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:05+05:30"
+   },
+   {
+    "position": [
+     73.1999899,
+     22.3019691
+    ],
+    "accuracy_m": 6.0,
+    "observed_at": "2027-01-15T12:40:10+05:30"
+   }
+  ]
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

@@ -37,6 +37,17 @@ build_parser().parse_args(["rdd2022-split", "--root", "."])
 assert "opentrace_ml.lastmile" not in sys.modules, "Core import must not load lastmile"
 from opentrace_ml.lastmile.demo import run_demo
 assert run_demo("base")["plan"]["status"] == "confirmed"
+assert "opentrace_ml.fieldkit" not in sys.modules, "Core import must not load fieldkit"
+from opentrace_ml.fieldkit import load_dataset, run_case
+demo = load_dataset("vadodara_demo")
+target = next(iter(demo.buildings))
+answer = run_case({
+    "schema_version": "1.0", "operation": "validate_pin", "dataset_id": "vadodara_demo",
+    "inputs": {"pin": {"position": [target.centre[1], target.centre[0]], "accuracy_m": 8.0},
+               "destination_id": target.building_id},
+})
+assert answer["status"] == "ok", answer
+assert "OpenStreetMap" in answer["provenance"]["attribution"]
 assert (Path(m.__file__).parent / "py.typed").is_file(), "py.typed marker missing"
 print(f"Verified opentrace-ml {m.__version__} from {m.__file__}")
 """

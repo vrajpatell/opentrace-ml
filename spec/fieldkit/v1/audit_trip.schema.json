@@ -1,0 +1,352 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/audit_trip.schema.json",
+  "title": "OpenTrace ML fieldkit contract 1.0: audit_trip",
+  "description": "Audit the distance of one trip and compare a payout with a supplied rate card. Needs consent for distance_audit. Money is whole paise.",
+  "$defs": {
+    "request": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/request"
+        },
+        {
+          "properties": {
+            "operation": {
+              "const": "audit_trip"
+            },
+            "inputs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fixes",
+                "trip_start",
+                "trip_end",
+                "consent"
+              ],
+              "properties": {
+                "fixes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "common.schema.json#/$defs/fix"
+                  },
+                  "maxItems": 20000
+                },
+                "trip_start": {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                "trip_end": {
+                  "$ref": "common.schema.json#/$defs/timestamp"
+                },
+                "legs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "kind",
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "to_pickup",
+                          "waiting",
+                          "delivery",
+                          "detour",
+                          "walking"
+                        ]
+                      },
+                      "start": {
+                        "$ref": "common.schema.json#/$defs/timestamp"
+                      },
+                      "end": {
+                        "$ref": "common.schema.json#/$defs/timestamp"
+                      }
+                    }
+                  },
+                  "maxItems": 50
+                },
+                "displayed_m": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "planned_m": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "payout_policy": {
+                  "anyOf": [
+                    {
+                      "description": "A rate card, as payout_policy in spec/v1/lastmile.schema.json.",
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reported_paise": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "waiting_s": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "consent": {
+                  "$ref": "common.schema.json#/$defs/consent"
+                }
+              }
+            },
+            "options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [],
+              "properties": {
+                "vehicle": {
+                  "$ref": "common.schema.json#/$defs/vehicle"
+                },
+                "match": {
+                  "type": "boolean"
+                },
+                "now": {
+                  "anyOf": [
+                    {
+                      "$ref": "common.schema.json#/$defs/timestamp",
+                      "description": "Decision time. The current time when absent."
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "required": [
+            "inputs"
+          ]
+        }
+      ]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audit",
+        "payout"
+      ],
+      "properties": {
+        "audit": {
+          "type": "object",
+          "required": [
+            "displayed_m",
+            "planned_m",
+            "cleaned_m",
+            "matched_m",
+            "uncertainty_m",
+            "coverage",
+            "missing",
+            "reasons",
+            "portions"
+          ],
+          "properties": {
+            "displayed_m": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "planned_m": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cleaned_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "matched_m": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "uncertainty_m": {
+              "type": "number",
+              "minimum": 0
+            },
+            "coverage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "missing": {
+              "type": "array"
+            },
+            "reasons": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "portions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "edge_id",
+                  "length_m",
+                  "inferred"
+                ],
+                "properties": {
+                  "edge_id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "length_m": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "inferred": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "payout": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "status",
+                "expected_paise",
+                "reported_paise",
+                "difference_paise"
+              ],
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "expected_paise": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "reported_paise": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "difference_paise": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "response": {
+      "allOf": [
+        {
+          "$ref": "common.schema.json#/$defs/response"
+        },
+        {
+          "anyOf": [
+            {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/data"
+                }
+              }
+            },
+            {
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unavailable",
+                    "error"
+                  ]
+                },
+                "data": {
+                  "$ref": "common.schema.json#/$defs/failure"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

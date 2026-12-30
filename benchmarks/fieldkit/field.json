@@ -1,0 +1,22 @@
+{
+ "report": "fieldkit-evaluation/v1",
+ "seed": 2026,
+ "quick": false,
+ "environment": {
+  "opentrace_ml": "0.2.0a1",
+  "python": "3.13.18",
+  "numpy": "2.6.0",
+  "machine": "x86_64",
+  "sklearn": "1.10.0",
+  "xgboost": "3.5.0",
+  "lightgbm": "4.7.0"
+ },
+ "evidence": "field",
+ "field": {
+  "status": "unavailable",
+  "trips": 0,
+  "independently_labelled_trips": 0,
+  "metrics": null,
+  "reason": "No consented, independently labelled field trips have been collected"
+ }
+}

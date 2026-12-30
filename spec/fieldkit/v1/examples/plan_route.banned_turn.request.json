@@ -1,0 +1,24 @@
+{
+ "schema_version": "1.0",
+ "operation": "plan_route",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "origin": {
+   "position": [
+    73.2001944,
+    22.3
+   ],
+   "accuracy_m": 5.0,
+   "heading_deg": 90
+  },
+  "destination": {
+   "position": [
+    73.2029452,
+    22.2991007
+   ]
+  }
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

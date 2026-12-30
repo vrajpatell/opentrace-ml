@@ -1,0 +1,28 @@
+{
+ "schema_version": "1.0",
+ "operation": "rank_entrances",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "origin": {
+   "position": [
+    73.2068041,
+    22.3001349
+   ],
+   "accuracy_m": 6.0
+  },
+  "destination_id": "sunrise-tower-b",
+  "closures": [
+   {
+    "target_id": "gate:sunrise-main",
+    "is_open": false,
+    "observed_at": "2027-01-15T12:55:00+05:30",
+    "expires_at": "2027-01-15T15:00:00+05:30",
+    "source": "society",
+    "reporter_id": "example-guard"
+   }
+  ]
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

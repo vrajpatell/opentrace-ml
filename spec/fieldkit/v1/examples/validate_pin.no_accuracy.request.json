@@ -1,0 +1,18 @@
+{
+ "schema_version": "1.0",
+ "operation": "validate_pin",
+ "dataset_id": "synthetic_town",
+ "inputs": {
+  "pin": {
+   "position": [
+    73.2019926,
+    22.3016008
+   ],
+   "accuracy_m": null
+  },
+  "destination_id": "sunrise-tower-b"
+ },
+ "options": {
+  "now": "2027-01-15T13:00:00+05:30"
+ }
+}

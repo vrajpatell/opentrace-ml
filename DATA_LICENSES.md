@@ -2,7 +2,8 @@
 
 The Apache License 2.0 in this repository applies only to OpenTrace ML source code. It
 does not relicense external datasets, map data, imagery, annotations, or model
-weights. No external dataset is bundled in the package.
+weights. One small map extract is bundled, in `opentrace_ml/fieldkit/data/vadodara_demo`,
+under its own licences; see "Fieldkit map data" below.
 
 ## RDD2022
 
@@ -37,6 +38,24 @@ OpenStreetMap attribution should be visible by default in applications using
 the library. Publicly used or distributed derivative databases may carry ODbL
 share-alike obligations. Consult the OSM Foundation guidance before combining
 OSM-derived geometry into a new public road database.
+
+## Fieldkit map data
+
+`src/opentrace_ml/fieldkit/data/vadodara_demo` is an extract of about 1.4 by 1.4 km of
+central Vadodara from Overture Maps release 2026-12-16.0 (345 KB). Its `NOTICE.md` ships
+with it and states sources, changes and licences:
+
+- Roads, gates, areas and buildings: ODbL 1.0, "© OpenStreetMap contributors, Overture
+  Maps Foundation". Building outlines include Google and Microsoft detections that
+  Overture releases under ODbL.
+- Places: CDLA Permissive 2.0, with some Apache 2.0 and CC0 records. Phone numbers,
+  emails and postal addresses were removed.
+
+Datasets you prepare with `scripts/fieldkit/prepare.py` carry the same licences and stay
+on your machine. Adding Google Open Buildings directly (`--google`) uses its ODbL option,
+because the result is combined with OpenStreetMap data. The verified terms of every
+dataset that was considered, used or not, are in `docs/FIELD_EVALUATION.md` and
+`opentrace_ml.fieldkit.catalog`.
 
 ## Application output versus OpenStreetMap edits
 
@@ -77,7 +96,10 @@ Apache-2.0 licence for this repository must not be assumed to cover weights.
 ## Redistribution policy
 
 Download scripts and adapters may refer to external sources, but dataset files
-must not be committed to this repository. Contributors should add source,
+must not be committed to this repository. The only exception is a small extract that
+serves as an offline demonstration, whose licence allows redistribution, and that ships
+with its own notice, manifest and checksums. Field trips and other personal data are
+never an exception. Contributors should add source,
 licence, version, attribution, and checksum information for every new dataset.
 
 ## Original release fixtures (2026-10-21)

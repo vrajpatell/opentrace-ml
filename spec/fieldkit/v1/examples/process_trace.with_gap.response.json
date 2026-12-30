@@ -1,0 +1,525 @@
+{
+ "schema_version": "1.0",
+ "status": "needs_confirmation",
+ "data": {
+  "method": "adaptive",
+  "fixes_received": 37,
+  "fixes_used": 37,
+  "fixes_downweighted": 0,
+  "segments": 2,
+  "gaps": [
+   {
+    "from": "2027-01-15T12:41:35+05:30",
+    "to": "2027-01-15T12:42:40+05:30",
+    "duration_s": 65.0
+   }
+  ],
+  "observed_distance_m": 1007.2,
+  "median_uncertainty_m": 4.1,
+  "matched_fixes": 20,
+  "matched_streets": [
+   "Mill Lane",
+   "Station Road"
+  ]
+ },
+ "geojson": {
+  "type": "FeatureCollection",
+  "features": [
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       73.1999612,
+       22.3024714
+      ],
+      [
+       73.2000073,
+       22.3021699
+      ],
+      [
+       73.2000133,
+       22.3019125
+      ],
+      [
+       73.2000381,
+       22.3016932
+      ],
+      [
+       73.2000465,
+       22.30143
+      ],
+      [
+       73.2000149,
+       22.3011617
+      ],
+      [
+       73.1999736,
+       22.3008964
+      ],
+      [
+       73.1999645,
+       22.3006196
+      ],
+      [
+       73.1999904,
+       22.3003654
+      ],
+      [
+       73.2000195,
+       22.3001552
+      ],
+      [
+       73.2001962,
+       22.3000035
+      ],
+      [
+       73.2004766,
+       22.2999713
+      ],
+      [
+       73.2007841,
+       22.299985
+      ],
+      [
+       73.2011163,
+       22.3000025
+      ],
+      [
+       73.2014016,
+       22.3000131
+      ],
+      [
+       73.2016967,
+       22.3000189
+      ],
+      [
+       73.2019325,
+       22.3000508
+      ],
+      [
+       73.2022012,
+       22.3000346
+      ],
+      [
+       73.2025245,
+       22.3000372
+      ],
+      [
+       73.2027919,
+       22.2999303
+      ]
+     ]
+    },
+    "properties": {
+     "role": "smoothed_trace",
+     "segment": 0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "LineString",
+     "coordinates": [
+      [
+       73.2066316,
+       22.2999838
+      ],
+      [
+       73.206896,
+       22.3000098
+      ],
+      [
+       73.2071892,
+       22.3000213
+      ],
+      [
+       73.2074885,
+       22.3000314
+      ],
+      [
+       73.2078046,
+       22.300016
+      ],
+      [
+       73.2080785,
+       22.3000106
+      ],
+      [
+       73.2083745,
+       22.300002
+      ],
+      [
+       73.20862,
+       22.2999927
+      ],
+      [
+       73.208739,
+       22.2998184
+      ],
+      [
+       73.2087612,
+       22.2995393
+      ],
+      [
+       73.2087675,
+       22.2992398
+      ],
+      [
+       73.2087811,
+       22.2990057
+      ],
+      [
+       73.2087439,
+       22.298763
+      ],
+      [
+       73.2087543,
+       22.2984955
+      ],
+      [
+       73.2087762,
+       22.2982581
+      ],
+      [
+       73.2087845,
+       22.2980081
+      ],
+      [
+       73.2088263,
+       22.2977978
+      ]
+     ]
+    },
+    "properties": {
+     "role": "smoothed_trace",
+     "segment": 1
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3024714
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 0,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3021699
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 1,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3019125
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 2,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3016932
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 3,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.30143
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 4,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3011617
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 5,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3008964
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 6,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3006196
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 7,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3003654
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 8,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2,
+      22.3001552
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 9,
+     "confidence": 0.524
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2001962,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 10,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2004766,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 11,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2007841,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 12,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2011163,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 13,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2014016,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 14,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2016967,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 15,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2019325,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 16,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2022012,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 17,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2025245,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 18,
+     "confidence": 1.0
+    }
+   },
+   {
+    "type": "Feature",
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      73.2027919,
+      22.3
+     ]
+    },
+    "properties": {
+     "role": "matched_point",
+     "fix": 19,
+     "confidence": 0.979
+    }
+   }
+  ]
+ },
+ "warnings": [
+  {
+   "code": "missing_intervals",
+   "message": "Movement during gaps is unknown and was not filled in"
+  }
+ ],
+ "provenance": {
+  "dataset_id": "synthetic_town",
+  "dataset_version": "1.0.0",
+  "evidence": "synthetic",
+  "created_at": "2026-11-30T18:30:00+00:00",
+  "attribution": "OpenTrace ML contributors",
+  "sources": [
+   {
+    "name": "OpenTrace ML synthetic town",
+    "version": "1",
+    "licence": "Apache-2.0"
+   }
+  ],
+  "operation": "process_trace",
+  "decided_at": "2027-01-15T13:00:00+05:30"
+ },
+ "metrics": {}
+}
