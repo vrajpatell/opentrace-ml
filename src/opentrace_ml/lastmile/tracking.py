@@ -143,8 +143,8 @@ class LiveTracker:
     def clear(self) -> None:
         """Forget everything about the trip."""
         self._origin: LatLon | None = None
-        self._x = np.zeros(4)
-        self._p = np.zeros((4, 4))
+        self._x: np.ndarray = np.zeros(4)
+        self._p: np.ndarray = np.zeros((4, 4))
         self._time: datetime | None = None
         self._clock: datetime | None = None
         self._last_received: datetime | None = None
@@ -321,8 +321,8 @@ class LiveTracker:
             [[seconds**3 / 3, seconds**2 / 2], [seconds**2 / 2, seconds]]
         )
         noise = np.zeros((4, 4))
-        noise[np.ix_([0, 2], [0, 2])] = block
-        noise[np.ix_([1, 3], [1, 3])] = block
+        noise[0::2, 0::2] = block  # east and its speed
+        noise[1::2, 1::2] = block  # north and its speed
         return f, noise
 
     def _predict(self, seconds: float) -> None:
