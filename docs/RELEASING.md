@@ -53,7 +53,9 @@ python scripts/verify_distribution.py --requirement opentrace-ml==0.2.0a1 \
 
 ## Go publication
 
-After Go CI passes, tag the same reviewed commit with `go/v0.2.0-alpha.1`.
+The existing `go/v0.2.0-alpha.1` tag predates `ScoreRouteWithWeights`.
+Keep that tag immutable. After Go CI passes, use a new `go/v<version>` tag
+for the reviewed commit and update the consumer example below to match.
 The directory prefix is mandatory because `go/go.mod` defines a nested module.
 Publish a GitHub prerelease for that tag if release notes are desired; Go package
 distribution itself uses the Git tag and module proxy, without a separate upload.

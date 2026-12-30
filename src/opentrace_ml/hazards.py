@@ -174,10 +174,13 @@ def _summarize(label: str, members: list[GeoDetection]) -> RoadHazard:
     frame_ids = {item.detection.frame_id for item in members if item.detection.frame_id}
     unnamed = sum(1 for item in members if not item.detection.frame_id)
     times = [item.detection.timestamp_seconds for item in members]
+    angles = [math.radians(item.longitude) for item in members]
+    east = sum(w * math.sin(angle) for w, angle in zip(weights, angles))
+    north = sum(w * math.cos(angle) for w, angle in zip(weights, angles))
     return RoadHazard(
         label=label,
         latitude=sum(w * item.latitude for w, item in zip(weights, members)),
-        longitude=sum(w * item.longitude for w, item in zip(weights, members)),
+        longitude=math.degrees(math.atan2(east, north)),
         detections=len(members),
         frames=len(frame_ids) + unnamed,
         max_confidence=max(confidences),
