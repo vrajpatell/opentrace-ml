@@ -5,6 +5,7 @@ Start with :func:`plan_last_mile`, or use the parts on their own:
 * :func:`parse_address`, :func:`validate_pin` - does the pin match the address?
 * :func:`resolve_pickup`, :func:`rank_entrances` - which door can be reached?
 * :class:`LastMileRouter` - which permitted path leads there?
+* :class:`LiveTracker`, :class:`OfflineEventQueue` - what is known during the trip?
 
 ``import opentrace_ml`` does not load this package. No function here opens a
 network connection. See ``docs/LAST_MILE.md``.
@@ -60,6 +61,17 @@ from .entrances import (
     rank_entrances,
     resolve_pickup,
 )
+from .events import (
+    EnqueueResult,
+    EnqueueStatus,
+    IdempotentReceiver,
+    InMemoryStorage,
+    OfflineEventQueue,
+    OverflowPolicy,
+    QueuedEvent,
+    QueueStorage,
+    ReplayResult,
+)
 from .geocoding import (
     GeocodeCandidate,
     GeocodeOutcome,
@@ -109,6 +121,14 @@ from .router import (
     approach_points,
     attach_origin,
 )
+from .tracking import (
+    InertialReading,
+    LiveTracker,
+    Motion,
+    TrackerConfig,
+    TrackEstimate,
+    TrackState,
+)
 
 __all__ = [
     "CAR",
@@ -131,6 +151,8 @@ __all__ = [
     "EdgePoint",
     "EdgePortion",
     "EdgeRules",
+    "EnqueueResult",
+    "EnqueueStatus",
     "Entrance",
     "EntranceAssessment",
     "EntranceDecision",
@@ -147,17 +169,24 @@ __all__ = [
     "Geocoder",
     "GuardedGeocoder",
     "HandoffRule",
+    "IdempotentReceiver",
+    "InMemoryStorage",
+    "InertialReading",
     "LandmarkReference",
     "LandmarkRelation",
     "LastMilePlan",
     "LastMileRouter",
     "LearnedEntranceRanker",
+    "LiveTracker",
     "LocalGazetteer",
     "LocationObservation",
+    "Motion",
     "NodePoint",
     "ObservationSource",
+    "OfflineEventQueue",
     "OpenWindow",
     "OriginMatch",
+    "OverflowPolicy",
     "PathViolation",
     "PinPolicy",
     "PinStatus",
@@ -166,10 +195,13 @@ __all__ = [
     "ProcessingConsent",
     "Purpose",
     "Question",
+    "QueueStorage",
+    "QueuedEvent",
     "RankedRoute",
     "RankingExample",
     "ReasonCode",
     "ReplanDecision",
+    "ReplayResult",
     "ReportSource",
     "ResolutionLevel",
     "RestrictedNetwork",
@@ -178,6 +210,9 @@ __all__ = [
     "RouteSearch",
     "SegmentForecast",
     "StopRequest",
+    "TrackEstimate",
+    "TrackState",
+    "TrackerConfig",
     "TravelTimeEvidence",
     "TurnRestriction",
     "VehicleClass",
