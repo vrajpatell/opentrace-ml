@@ -1,0 +1,690 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vrajpatell/opentrace-ml/spec/v1/lastmile.schema.json",
+  "title": "OpenTrace ML last-mile contracts, lastmile/v1",
+  "$defs": {
+    "position": {
+      "description": "GeoJSON order: [longitude, latitude].",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 3,
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        }
+      ],
+      "items": {
+        "type": "number"
+      }
+    },
+    "location_observation": {
+      "description": "Private data: contains coordinates.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "position",
+        "accuracy_m",
+        "observed_at",
+        "source"
+      ],
+      "properties": {
+        "contract": {
+          "const": "lastmile/v1"
+        },
+        "position": {
+          "$ref": "#/$defs/position"
+        },
+        "accuracy_m": {
+          "description": "68 % horizontal radius.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "observed_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "source": {
+          "enum": [
+            "device_gps",
+            "customer_pin",
+            "merchant_pin",
+            "geocoder",
+            "synthetic"
+          ]
+        },
+        "heading_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "speed_m_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "speed_accuracy_m_s": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "weekly_schedule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timezone",
+        "windows"
+      ],
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "days",
+              "opens",
+              "closes"
+            ],
+            "properties": {
+              "days": {
+                "description": "0 is Monday.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                }
+              },
+              "opens": {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              "closes": {
+                "type": "string",
+                "pattern": "^(([01]\\d|2[0-3]):[0-5]\\d|24:00)$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "access_report": {
+      "description": "reporter_id is a linkable pseudonym, not a verified person.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "report_id",
+        "target_id",
+        "is_open",
+        "observed_at",
+        "expires_at",
+        "source",
+        "reporter_id"
+      ],
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "is_open": {
+          "type": "boolean"
+        },
+        "observed_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "expires_at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "source": {
+          "enum": [
+            "authority",
+            "society",
+            "merchant",
+            "rider"
+          ]
+        },
+        "reporter_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_from": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$"
+            }
+          ]
+        },
+        "vehicles": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "enum": [
+              "motorcycle",
+              "car",
+              "pedestrian"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "network": {
+      "description": "Read and written by Python only.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "graph_version",
+        "provenance",
+        "turn_data_complete",
+        "u_turn_nodes",
+        "edges",
+        "restrictions",
+        "barriers"
+      ],
+      "properties": {
+        "contract": {
+          "const": "lastmile/v1"
+        },
+        "graph_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turn_data_complete": {
+          "type": "boolean"
+        },
+        "u_turn_nodes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "edges": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/edge"
+          }
+        },
+        "restrictions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "restriction_id",
+              "kind",
+              "path",
+              "vehicles",
+              "provenance"
+            ],
+            "properties": {
+              "restriction_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "no",
+                  "only"
+                ]
+              },
+              "path": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "vehicles": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "enum": [
+                    "motorcycle",
+                    "car",
+                    "pedestrian"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "provenance": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "barriers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "barrier_id",
+              "edge_ids",
+              "standing",
+              "vehicles",
+              "schedule",
+              "provenance"
+            ],
+            "properties": {
+              "barrier_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "edge_ids": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "standing": {
+                "enum": [
+                  "allowed",
+                  "prohibited",
+                  "unknown"
+                ]
+              },
+              "vehicles": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "enum": [
+                    "motorcycle",
+                    "car",
+                    "pedestrian"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "schedule": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/weekly_schedule"
+                  }
+                ]
+              },
+              "provenance": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "edge_id",
+        "start_node",
+        "end_node",
+        "coordinates",
+        "access",
+        "way_id",
+        "name",
+        "road_class",
+        "divided",
+        "width_m",
+        "surface",
+        "level",
+        "structure",
+        "length_override_m",
+        "unsupported_restrictions",
+        "provenance"
+      ],
+      "properties": {
+        "edge_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start_node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "end_node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "coordinates": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "$ref": "#/$defs/position"
+          }
+        },
+        "access": {
+          "description": "A vehicle class that is absent is unknown, not allowed.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "motorcycle": {
+              "enum": [
+                "allowed",
+                "prohibited",
+                "unknown"
+              ]
+            },
+            "car": {
+              "enum": [
+                "allowed",
+                "prohibited",
+                "unknown"
+              ]
+            },
+            "pedestrian": {
+              "enum": [
+                "allowed",
+                "prohibited",
+                "unknown"
+              ]
+            }
+          }
+        },
+        "way_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "road_class": {
+          "type": "string",
+          "minLength": 1
+        },
+        "divided": {
+          "type": "boolean"
+        },
+        "width_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "surface": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "level": {
+          "type": "integer"
+        },
+        "structure": {
+          "enum": [
+            "surface",
+            "bridge",
+            "tunnel",
+            "indoor"
+          ]
+        },
+        "length_override_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "unsupported_restrictions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "provenance": {
+          "type": "string"
+        }
+      }
+    },
+    "payout_policy": {
+      "description": "Caller-supplied rate card in integer paise. Slab order and date order are checked in code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "contract",
+        "policy_id",
+        "version",
+        "effective_from",
+        "base_fee_paise",
+        "included_distance_m",
+        "slabs",
+        "eligible_legs",
+        "distance_basis"
+      ],
+      "properties": {
+        "contract": {
+          "const": "lastmile/v1"
+        },
+        "policy_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effective_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "effective_to": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          ]
+        },
+        "currency": {
+          "const": "INR"
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1
+        },
+        "base_fee_paise": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "included_distance_m": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slabs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "up_to_m",
+              "paise_per_km"
+            ],
+            "properties": {
+              "up_to_m": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 1
+              },
+              "paise_per_km": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "distance_cap_paise": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "integer",
+              "minimum": 0
+            }
+          ]
+        },
+        "waiting": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "free_seconds",
+                "paise_per_minute"
+              ],
+              "properties": {
+                "free_seconds": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "paise_per_minute": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "cap_paise": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "incentives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "incentive_id",
+              "amount_paise"
+            ],
+            "properties": {
+              "incentive_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "amount_paise": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "min_eligible_m": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "rounding": {
+          "enum": [
+            "half_up",
+            "half_even",
+            "down",
+            "up"
+          ]
+        },
+        "rounding_unit_paise": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "eligible_legs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "to_pickup",
+              "waiting",
+              "delivery",
+              "detour",
+              "walking"
+            ]
+          }
+        },
+        "distance_basis": {
+          "enum": [
+            "cleaned_gps",
+            "matched_network",
+            "planned_route",
+            "displayed"
+          ]
+        },
+        "minimum_coverage": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}
