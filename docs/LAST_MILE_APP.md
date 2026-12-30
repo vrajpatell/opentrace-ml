@@ -1,12 +1,12 @@
 # OpenTrace ML • Last-Mile Intelligence
 
-[Public demo](https://huggingface.co/spaces/vrajptl/opentrace-ml-lastmile) · [Library behavior](LAST_MILE.md) · [Recorded benchmark](../benchmarks/last_mile_synthetic.json)
+[Public demo](https://huggingface.co/spaces/vrajptl/opentrace-ml-lastmile) · [Library behavior](LAST_MILE.md) · [Recorded benchmark](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/benchmarks/last_mile_synthetic.json)
 
 This CPU dashboard explores a fictional delivery in Vadodara. Use **Standard delivery** to see why a rider travels 686 m to an accessible gate. The unrestricted directed graph gives about 366 m if access and turn rules are ignored. That comparison is never offered as a ride. Try the blocked U-turn, conflicting address, expired gate report, lift outage and unknown interior scenarios. Reset restores the original scooter delivery and rate card.
 
-![Desktop overview of the fictional delivery](../apps/lastmile/screenshots/overview.png)
+![Desktop overview of the fictional delivery](https://raw.githubusercontent.com/vrajpatell/opentrace-ml/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/screenshots/overview.png)
 
-[Route comparison](../apps/lastmile/screenshots/routes.png) · [GPS laboratory](../apps/lastmile/screenshots/tracking.png) · [Benchmark report](../apps/lastmile/screenshots/benchmarks.png) · [Mobile overview](../apps/lastmile/screenshots/mobile.png)
+[Route comparison](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/screenshots/routes.png) · [GPS laboratory](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/screenshots/tracking.png) · [Benchmark report](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/screenshots/benchmarks.png) · [Mobile overview](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/screenshots/mobile.png)
 
 These screenshots were captured by Chromium against the local production frontend and API. They contain synthetic fixtures only.
 
@@ -28,7 +28,7 @@ flowchart TD
   WORKER -.-> FK["Optional fieldkit.run_case"]
 ```
 
-The core distribution and Go module are unchanged. The app imports the checked-out Python sources. The UI bundles its fonts, icons, charts and map code. There are no runtime map-provider requests. Streets, access reports, hours, entrances and the benchmark come from OpenTrace's Apache-2.0 fixtures. Trees, land cover and water are illustrative. No OpenStreetMap data or tiles are loaded. If adding OSM data, follow [the repository data policy](../DATA_LICENSES.md), show [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) on the map and use a permitted tile service. Never send private viewport data to a public tile service.
+The core distribution and Go module are unchanged. The app imports the checked-out Python sources. The UI bundles its fonts, icons, charts and map code. There are no runtime map-provider requests. Streets, access reports, hours, entrances and the benchmark come from OpenTrace's Apache-2.0 fixtures. Trees, land cover and water are illustrative. No OpenStreetMap data or tiles are loaded. If adding OSM data, follow [the repository data policy](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/DATA_LICENSES.md), show [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) on the map and use a permitted tile service. Never send private viewport data to a public tile service.
 
 ## Run locally
 
@@ -65,7 +65,7 @@ python -m playwright install --with-deps chromium --only-shell
 python tests/app/browser.py
 ```
 
-The browser exercise changes scenarios, tests map controls and playback, edits rates, checks mobile layout, and simulates a failed API call and recovery. Screenshots go to `build/screenshots`. Set `DASHBOARD_URL` to the direct Space host to exercise a deployment. Use a synthetic-only deployment. The dedicated [workflow](../.github/workflows/lastmile-app.yml) builds the local and Space images and runs Chromium against the latter. The existing core CI continues to cover Python, Go, package distribution, offline geo and docs.
+The browser exercise changes scenarios, tests map controls and playback, edits rates, checks mobile layout, and simulates a failed API call and recovery. Screenshots go to `build/screenshots`. Set `DASHBOARD_URL` to the direct Space host to exercise a deployment. Use a synthetic-only deployment. The dedicated [workflow](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/.github/workflows/lastmile-app.yml) builds the local and Space images and runs Chromium against the latter. The existing core CI continues to cover Python, Go, package distribution, offline geo and docs.
 
 ## Publish a public Space
 
@@ -76,7 +76,7 @@ The browser exercise changes scenarios, tests map controls and playback, edits r
 
 ## Private trip testing
 
-Use a separate, access-controlled host. The public build refuses private mode when the Space ID is present. The private [Compose configuration](../deploy/huggingface/private.compose.yml) binds to loopback, uses a read-only root and temporary memory filesystem, disables core dumps and container logging, and requires a token. Inject `LASTMILE_ACCESS_TOKEN` from a secret manager, with at least 32 random characters. Keep it out of shell history, images and Git. Start with `docker compose -f deploy/huggingface/private.compose.yml up --build`. For remote access require TLS, authenticated VPN or SSO, narrow access, no request buffering on disk, no body or credential logging, and disabled proxy caches. Rotate the token between trials.
+Use a separate, access-controlled host. The public build refuses private mode when the Space ID is present. The private [Compose configuration](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/deploy/huggingface/private.compose.yml) binds to loopback, uses a read-only root and temporary memory filesystem, disables core dumps and container logging, and requires a token. Inject `LASTMILE_ACCESS_TOKEN` from a secret manager, with at least 32 random characters. Keep it out of shell history, images and Git. Start with `docker compose -f deploy/huggingface/private.compose.yml up --build`. For remote access require TLS, authenticated VPN or SSO, narrow access, no request buffering on disk, no body or credential logging, and disabled proxy caches. Rotate the token between trials.
 
 Set the rate card before uploading. In GPS laboratory, supply a token and confirm consent for playback and distance auditing. One file represents one continuous delivery leg. Send only de-identified fixes. No customer details or identifiers are needed. Use increasing timezone-aware ISO-8601 timestamps, separated by at least 0.1 s, over at most 24 hours. Limits are 512 KiB and 1,500 points.
 
@@ -103,8 +103,8 @@ curl -fsS http://127.0.0.1:7860/api/case -H 'Content-Type: application/json' -d 
 The six operations are `validate_pin`, `rank_entrances`, `plan_route`, `process_trace`, `audit_trip` and `benchmark`. Benchmark uses `last_mile_synthetic`. Other operations use `neelkamal-fixture/1`. The app accepts WGS84 [longitude, latitude] within the demo area, metres, seconds, aware timestamps and integer paise. The public request model rejects extra fields, raw traces and free-form addresses. Address input matches the local example list before sending an ID. Unknown strings stay local and trigger confirmation. Options are reserved and currently empty.
 
 1. After the separate backend lands, test `opentrace_ml.fieldkit.run_case(dict)` with all six operations in an isolated checkout. Add any needed app-only dependencies to the lock. Do not activate a backend that can return private records on the public Space.
-2. Set `LASTMILE_BACKEND=fieldkit` on staging and restart. [The adapter](../apps/lastmile/adapter.py) forwards the validated request and validates the v1 response including status, data, geojson, warnings, provenance and metrics. A missing backend reports unavailable. No silent fallback or model training runs.
-3. Agree on operation-specific payloads. The envelope alone does not define UI fields. Normalize backend differences at the adapter boundary. The current UI expects plan summaries equivalent to LastMilePlan.as_dict(), street and entrance features with role and id, line roles to_pickup, delivery and walking, mode comparisons, trace frames, audit and payout, and the recorded benchmark shape. Inspect [the frontend client](../apps/lastmile/api.ts). Add fixture-based integration checks before enabling new dataset IDs or options. Keep private ingestion separate.
+2. Set `LASTMILE_BACKEND=fieldkit` on staging and restart. [The adapter](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/adapter.py) forwards the validated request and validates the v1 response including status, data, geojson, warnings, provenance and metrics. A missing backend reports unavailable. No silent fallback or model training runs.
+3. Agree on operation-specific payloads. The envelope alone does not define UI fields. Normalize backend differences at the adapter boundary. The current UI expects plan summaries equivalent to LastMilePlan.as_dict(), street and entrance features with role and id, line roles to_pickup, delivery and walking, mode comparisons, trace frames, audit and payout, and the recorded benchmark shape. Inspect [the frontend client](https://github.com/vrajpatell/opentrace-ml/blob/b37de72ce188948697179479437f9633e5cfd9a1/apps/lastmile/api.ts). Add fixture-based integration checks before enabling new dataset IDs or options. Keep private ingestion separate.
 4. Repeat public and private controls, browser tests and reference comparisons. Unset the backend variable and restart to restore the offline library.
 
 ## Interpretation and blockers
