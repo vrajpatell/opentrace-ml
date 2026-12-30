@@ -30,7 +30,12 @@ print(interval_metrics(test.traffic_volume, result.lower_traffic_volume,
 - The guarantee assumes calibration and future errors are exchangeable. Traffic
   drifts, so check empirical coverage with `interval_metrics`. It also reports
   the Winkler interval score, which penalizes intervals that are wide or miss.
-- Calibration refits the base model once per window; budget for that cost.
+- Start forecasts exactly one training step after the final observation, using
+  the training cadence and timezone. The wrapper aligns returned rows by
+  timestamp and rejects gaps, duplicates and nonfinite predictions.
+- Calibration refits the base model once per window. The deterministic
+  benchmark reuses predictions from identical training prefixes and reports
+  pooled and per-lead coverage with `--intervals`.
 
 ## Direct 24-hour forecasts, holidays, covariates, gradient boosting
 
@@ -125,7 +130,9 @@ IoU 0.50:0.05:0.95. Matching and interpolation agree with `pycocotools` to
 floating-point precision on randomized tests (area range "all", no per-image
 detection cap). `report.map_at(0.5)` is mAP@0.5 and
 `report.mean_average_precision` is AP@[.5:.95]. `precision_recall_curve` returns
-the operating points for one label.
+one operating point per distinct confidence threshold. AP breaks confidence
+ties by lexicographic frame ID and then input order within each frame.
+Zero-pad numeric IDs to match COCO's numeric image ordering.
 
 ## RDD2022 train/evaluate workflow
 
@@ -183,5 +190,9 @@ Thresholds are high at strong privacy (ε = 1, δ = 10⁻⁶, k = 5 needs a nois
 count of 76), so this suits dense, city-scale data. Each call spends its ε and
 δ; repeated releases over the same trips add up. A trip pseudonym is not a
 person, so someone with many trips is protected per trip only. Leave `rng`
-unset in production. For high-assurance deployments, have the mechanism
-reviewed or use a vetted differential-privacy library.
+unset in production. The release threshold applies to the noisy count.
+It cannot establish how many actual trips visited a cell. The implementation
+rejects settings where floating-point rounding loses the geometric noise
+tail or makes sampling deterministic. These checks do not constitute a formal
+privacy audit. For high-assurance deployments, have the mechanism reviewed
+or use a vetted differential-privacy library.

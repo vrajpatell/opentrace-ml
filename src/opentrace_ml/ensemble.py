@@ -148,7 +148,7 @@ def inverse_mse_weights(lead_mse: np.ndarray) -> np.ndarray:
         if perfect.any():
             weights[lead] = perfect / perfect.sum()
         else:
-            inverse = 1.0 / row
+            inverse = row.min() / row
             weights[lead] = inverse / inverse.sum()
     return weights
 
@@ -187,6 +187,7 @@ class _FittedEnsemble:
     models: dict[str, TrafficForecaster]
     path: tuple[str, ...]
     weights: np.ndarray | None
+    candidate_order: tuple[str, ...]
     report: dict[str, object]
     last_timestamp: pd.Timestamp
     frequency: str
@@ -369,6 +370,7 @@ class HorizonEnsembleForecaster:
             dict(zip(selected, (result[0] for result in fitted))),
             path,
             weights,
+            names,
             report,
             ordered.iloc[-1][timestamp_column],
             self.frequency,
@@ -404,7 +406,7 @@ class HorizonEnsembleForecaster:
             except Exception as error:
                 raise RuntimeError(f"Candidate {name!r} failed during forecast: {error}") from error
         if state.weights is not None:
-            order = tuple(self.candidates)
+            order = state.candidate_order
             values = np.zeros(periods)
             for i, name in enumerate(order):
                 if name in predictions:
