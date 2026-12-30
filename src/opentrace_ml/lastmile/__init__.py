@@ -95,6 +95,7 @@ from .planner import (
     usable_traffic_ratio,
     validated_travel_time_s,
 )
+from .ranker import ExampleSplit, LearnedEntranceRanker, RankingExample, split_examples
 from .router import (
     BlockedEdge,
     EdgePoint,
@@ -137,6 +138,7 @@ __all__ = [
     "EntranceRanker",
     "EntranceSource",
     "EntranceState",
+    "ExampleSplit",
     "FinalStop",
     "GeocodeCandidate",
     "GeocodeOutcome",
@@ -149,6 +151,7 @@ __all__ = [
     "LandmarkRelation",
     "LastMilePlan",
     "LastMileRouter",
+    "LearnedEntranceRanker",
     "LocalGazetteer",
     "LocationObservation",
     "NodePoint",
@@ -164,6 +167,7 @@ __all__ = [
     "Purpose",
     "Question",
     "RankedRoute",
+    "RankingExample",
     "ReasonCode",
     "ReplanDecision",
     "ReportSource",
@@ -195,6 +199,7 @@ __all__ = [
     "resolve_access",
     "resolve_pickup",
     "rules_from_osm_tags",
+    "split_examples",
     "usable_traffic_ratio",
     "validate_pin",
     "validated_travel_time_s",
