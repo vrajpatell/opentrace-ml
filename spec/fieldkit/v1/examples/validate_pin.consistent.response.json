@@ -81,7 +81,7 @@
   ]
  },
  "warnings": [
-  "The probability is tuned on simulated pins, not field data"
+  "The probability is tuned on simulated pins in Vadodara, India, not on field data"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

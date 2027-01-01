@@ -489,13 +489,14 @@ def approach_points(
     longitude: float,
     profile: VehicleProfile,
     *,
+    drives_on_left: bool,
     radius_m: float = 30.0,
-    drives_on_left: bool = True,
 ) -> tuple[EdgePoint, ...]:
     """Directed edge positions from which a kerbside point can be served.
 
     On a divided road only the carriageway with the point on its kerb side counts,
-    so a stop across the divider is never treated as reached.
+    so a stop across the divider is never treated as reached. That side depends on the
+    country: see ``opentrace_ml.world.country(code).drives_on_left``.
     """
     found = []
     for candidate in network.road_network.candidates(

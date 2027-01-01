@@ -39,6 +39,16 @@ the library. Publicly used or distributed derivative databases may carry ODbL
 share-alike obligations. Consult the OSM Foundation guidance before combining
 OSM-derived geometry into a new public road database.
 
+## Country facts
+
+`src/opentrace_ml/world/countries.json` and `go/currencies.json` are derived from:
+
+- Unicode CLDR release 48, and postal-code patterns from release 27. Copyright © 2004-2025
+  Unicode, Inc. Unicode License v3, in `src/opentrace_ml/world/UNICODE-LICENSE.txt`.
+- The IANA time-zone database `zone.tab`, in the public domain.
+
+The driving side and corrections to postal codes are ours.
+
 ## Fieldkit map data
 
 `src/opentrace_ml/fieldkit/data/vadodara_demo` is an extract of about 1.4 by 1.4 km of

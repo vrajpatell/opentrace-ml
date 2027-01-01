@@ -81,7 +81,7 @@ def _clock(minute: int) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
-def open_outside(closed: list[tuple[int, int]], timezone: str = "Asia/Kolkata") -> WeeklySchedule:
+def open_outside(closed: list[tuple[int, int]], timezone: str) -> WeeklySchedule:
     """The weekly schedule that is open exactly when none of ``closed`` applies."""
     week = _minutes(closed)
     windows: dict[tuple[int, int], set[int]] = {}

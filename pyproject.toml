@@ -9,8 +9,8 @@ description = "Composable computer-vision, traffic-forecasting, and route-intell
 readme = "README.md"
 requires-python = ">=3.10"
 # The code is Apache-2.0. The other terms cover the small map extract in fieldkit/data.
-license = "Apache-2.0 AND ODbL-1.0 AND CDLA-Permissive-2.0"
-license-files = ["LICENSE", "src/opentrace_ml/fieldkit/data/*/NOTICE.md"]
+license = "Apache-2.0 AND ODbL-1.0 AND CDLA-Permissive-2.0 AND Unicode-3.0"
+license-files = ["LICENSE", "src/opentrace_ml/fieldkit/data/*/NOTICE.md", "src/opentrace_ml/world/UNICODE-LICENSE.txt"]
 authors = [{ name = "Vraj Patel" }]
 keywords = ["computer-vision", "traffic-forecasting", "geospatial", "routing", "machine-learning"]
 classifiers = [
@@ -66,6 +66,7 @@ where = ["src"]
 [tool.setuptools.package-data]
 opentrace_ml = ["py.typed"]
 "opentrace_ml.fieldkit" = ["data/*/*"]
+"opentrace_ml.world" = ["countries.json", "UNICODE-LICENSE.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

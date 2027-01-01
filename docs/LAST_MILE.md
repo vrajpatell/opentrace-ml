@@ -57,13 +57,13 @@ payout is `indeterminate`; the missing part is not estimated.
 
 | Need | Reused | Added | Files | Tests |
 |---|---|---|---|---|
-| Address and pin check | – | English, Hindi, Gujarati and mixed addresses; offline gazetteer; pin mismatch | `address.py`, `geocoding.py`, `pins.py` | `test_lastmile_places.py` |
+| Address and pin check | – | Addresses by country, with detailed rules for India in English, Hindi and Gujarati; offline gazetteer; pin mismatch | `address.py`, `geocoding.py`, `pins.py` | `test_lastmile_places.py` |
 | Pickup and gate choice | Hazard clustering, for past arrivals | Purpose, moved outlets, opening hours, dated closures, confidence rules | `access.py`, `entrances.py` | `test_lastmile_places.py`, `test_lastmile_ranking.py` |
 | Permitted route | `RoadEdge`, `RoadNetwork`, `score_route` | One-ways, turn bans over several roads, U-turns, gates at arrival time, vehicle limits, levels | `network.py`, `router.py`, `planner.py` | `test_lastmile_routing.py`, `test_lastmile_scenarios.py` |
 | Walk to the door | – | Indoor paths from authorized building data only | `buildings.py` | `test_lastmile_places.py`, `test_lastmile_scenarios.py` |
 | Tracking and lost signal | – | Kalman filter, labelled projection that expires, stop detection, offline queue | `tracking.py`, `events.py` | `test_lastmile_tracking.py` |
 | Distance audit | `prepare_trace`, `HMMMapMatcher` | Planned, raw, cleaned, matched and missing kept apart, by trip leg | `distance.py` | `test_lastmile_audit.py` |
-| Payout check | – | Versioned rate cards in exact paise | `payout.py` | `test_lastmile_audit.py`, `test_lastmile_conformance.py` |
+| Payout check | – | Versioned rate cards in any currency, exact to the minor unit, per km or mile | `payout.py` | `test_lastmile_audit.py`, `test_lastmile_conformance.py` |
 | Learned gate ranking | – | Optional linear ranker, held-out evaluation | `ranker.py`, `evaluation.py` | `test_lastmile_ranking.py` |
 
 ## Use it
@@ -92,7 +92,7 @@ network = RestrictedNetwork(
 rider = LocationObservation(22.3000, 73.2004, 6.0, now, ObservationSource.DEVICE_GPS, heading_deg=90)
 door = Entrance(
     "side-door", "shop", 22.3006, 73.2020, frozenset({Purpose.PICKUP}),
-    approach_points(network, 22.3006, 73.2020, SCOOTER),
+    approach_points(network, 22.3006, 73.2020, SCOOTER, drives_on_left=True),
     EntranceSource.MERCHANT_CONFIRMED, observed_at=now - timedelta(days=3),
     stopping=Access.ALLOWED,
 )

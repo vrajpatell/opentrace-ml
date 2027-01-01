@@ -81,7 +81,7 @@ def test_scenarios():
 def test_trace_evidence_and_price():
     trace = run(signal="gps_gap")["data"]["trace"]
     assert trace["audit"]["missing"] and trace["coverage"] < 0.95
-    assert trace["payout"]["expected_paise"] is None
+    assert trace["payout"]["expected_minor"] is None
     assert trace["observed_m"] < trace["audit"]["raw_gps_m"]
     assert not any(30 < f["t"] < 70 for f in trace["frames"])
     frames = run(signal="jump")["data"]["trace"]["frames"]
@@ -89,8 +89,8 @@ def test_trace_evidence_and_price():
     assert any(f["offline"] for f in run(signal="outage")["data"]["trace"]["frames"])
     base = run()["data"]["trace"]["payout"]
     assert (
-        run(card={"incentive": 101})["data"]["trace"]["payout"]["expected_paise"]
-        == base["expected_paise"] + 101
+        run(card={"incentive": 101})["data"]["trace"]["payout"]["expected_minor"]
+        == base["expected_minor"] + 101
     )
 
 
@@ -229,12 +229,12 @@ def test_real_map_trace_and_price(fieldkit):
     assert all(f["kalman"] and f["uncertainty"] and f["matched"] for f in trace["frames"][1:-1])
     assert trace["audit"]["planned_m"] == fieldkit()["metrics"]["delivery_m"]
     more = fieldkit("audit_trip", card={"incentive": 101})["data"]["trace"]["payout"]
-    assert more["expected_paise"] == trace["payout"]["expected_paise"] + 101
+    assert more["expected_minor"] == trace["payout"]["expected_minor"] + 101
     gap = fieldkit("process_trace", signal="gps_gap")
     frames = gap["data"]["trace"]["frames"]
     assert gap["status"] == "needs_confirmation"
     assert gap["data"]["trace"]["audit"]["missing"]
-    assert gap["data"]["trace"]["payout"]["expected_paise"] is None
+    assert gap["data"]["trace"]["payout"]["expected_minor"] is None
     assert not any(30 < f["t"] < 70 for f in frames)
     assert any(f["matched"] for f in frames if f["t"] >= 70)
 

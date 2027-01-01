@@ -1,15 +1,21 @@
-"""Rule-based parsing of Indian delivery addresses.
+"""Rule-based parsing of delivery addresses, one country at a time.
 
-Handles English, Hindi (Devanagari), Gujarati and common Romanized Hindi and
-Gujarati keywords. Rules and aliases are explicit so every extraction can be
-explained. The parser never guesses: text it cannot place is kept in
-``unparsed`` and repeated fields with different values are listed in
-``conflicts``.
+The country decides the postal-code format and which words carry meaning. It is the
+caller's ``country``, or the country named at the end of the address; without either,
+no postal code is read, because "110001" is a code in one country and not in another.
+
+Indian addresses get the detailed rules: English, Hindi, Gujarati and common romanised
+keywords for flats, towers, societies and landmarks. Every other country gets general
+rules: postal code, the town beside it, house number and common street words. Rules are
+explicit so every extraction can be explained. The parser never guesses: text it
+cannot place is kept in ``unparsed`` and repeated fields with different values are
+listed in ``conflicts``.
 
 House, flat and tower identifiers stay strings. Leading zeros, letters and
 slashes survive, and nothing assumes that neighbouring numbers are neighbours.
 
-Limits: other scripts pass through as unparsed text; names are not
+Limits: outside India, scripts without spaces pass through as unparsed text, and no
+accuracy has been measured on real addresses of any country. Names are not
 transliterated except through aliases supplied to :func:`name_key` or a
 gazetteer; ``B-402`` is kept as the flat, with ``B`` only as a tower *hint*.
 """
@@ -22,6 +28,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from difflib import SequenceMatcher
 
+from ..world import country as country_facts
+from ..world import country_named_in
 from .contracts import Code
 
 MAX_ADDRESS_CHARS = 1000
@@ -61,26 +69,35 @@ class AddressParts:
     locality: str | None = None
     city: str | None = None
     state: str | None = None
-    pin_code: str | None = None
+    postal_code: str | None = None
     landmarks: tuple[LandmarkReference, ...] = ()
     unparsed: tuple[str, ...] = ()
     conflicts: tuple[str, ...] = ()
-    invalid_pin_code: bool = False
+    invalid_postal_code: bool = False
+    #: ISO 3166-1 code whose rules were used; ``None`` means the country is unknown.
+    country: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.original, str):
             raise TypeError("original must be a string")
-        if self.pin_code is not None and not is_valid_pin_code(self.pin_code):
-            raise ValueError("pin_code must be six digits and cannot start with zero")
+        if self.postal_code is not None and (
+            self.country is None or not is_valid_postal_code(self.postal_code, self.country)
+        ):
+            raise ValueError("postal_code needs a country and must have that country's format")
 
     def __repr__(self) -> str:
         found = [f.name for f in fields(self) if f.name != "original" and getattr(self, f.name)]
         return f"AddressParts(fields={found}, text=redacted)"
 
 
-def is_valid_pin_code(value: str) -> bool:
-    """Format check only: six ASCII digits, first digit 1-9."""
-    return isinstance(value, str) and re.fullmatch(r"[1-9][0-9]{5}", value) is not None
+def is_valid_postal_code(value: str, country: str) -> bool:
+    """Format check only, for a two-letter country code. The code may not exist."""
+    return country_facts(country).is_postal_code(value)
+
+
+def postal_key(value: str) -> str:
+    """Comparison key: ``sw1a2aa`` and ``SW1A 2AA`` are the same code."""
+    return re.sub(r"[^0-9A-Z]", "", value.upper())
 
 
 def normalize_text(text: str) -> str:
@@ -118,6 +135,8 @@ NAME_ALIASES: dict[str, str] = {
     "baroda": "vadodara", "वडोदरा": "vadodara", "વડોદરા": "vadodara", "બરોડા": "vadodara",
     "गुजरात": "gujarat", "ગુજરાત": "gujarat", "guj": "gujarat",
     "गेट": "gate", "ગેટ": "gate", "દરવાજો": "gate", "darwaja": "gate",
+    "ave": "avenue", "av": "avenue", "blvd": "boulevard", "hwy": "highway", "ln": "lane",
+    "bldg": "building", "sq": "square",
     "purv": "east", "पूर्व": "east", "પૂર્વ": "east",
     "paschim": "west", "pashchim": "west", "पश्चिम": "west", "પશ્ચિમ": "west",
     "uttar": "north", "उत्तर": "north", "ઉત્તર": "north",
@@ -125,13 +144,28 @@ NAME_ALIASES: dict[str, str] = {
 }
 
 
+_LETTERS = str.maketrans({"ø": "o", "ł": "l", "đ": "d", "æ": "ae", "œ": "oe", "ı": "i"})
+
+
+def _without_accents(text: str) -> str:
+    """Drop Latin, Greek and Cyrillic accents; marks of other scripts carry meaning."""
+    plain = "".join(
+        c for c in unicodedata.normalize("NFD", text) if not "\u0300" <= c <= "\u036f"
+    )
+    return unicodedata.normalize("NFC", plain).translate(_LETTERS)
+
+
 def name_key(text: str, aliases: Mapping[str, str] | None = None) -> str:
-    """Comparison key: casefolded words with known spelling variants merged."""
+    """Comparison key: casefolded words, without accents, known variants merged.
+
+    Both sides of a comparison pass through it, so a variant from one language can only
+    bring two names closer; it never changes what is stored or shown.
+    """
     table = {**NAME_ALIASES, **(aliases or {})}
     # str.isalnum() excludes Indic vowel signs, so select by Unicode category.
     cleaned = "".join(
         char if unicodedata.category(char)[0] in "LNM" else " "
-        for char in normalize_text(text).casefold()
+        for char in _without_accents(normalize_text(text).casefold())
     )
     return " ".join(table.get(word, word) for word in cleaned.split())
 
@@ -253,15 +287,21 @@ _CITIES = {"vadodara", "ahmedabad", "surat", "rajkot", "mumbai", "pune", "bengal
 
 
 def parse_address(
-    text: str, *, localities: Mapping[str, str] | None = None
+    text: str, *, country: str | None = None, localities: Mapping[str, str] | None = None
 ) -> AddressParts:
     """Extract structured parts from a comma- or line-separated address.
+
+    ``country`` is a two-letter code. When omitted, a country written at the end of the
+    address is used; otherwise the result has ``country=None`` and no postal code.
 
     ``localities`` maps :func:`name_key` forms to canonical locality names; a
     gazetteer can supply it. Without it, only names with a locality word such as
     ``nagar`` are recognised.
     """
     cleaned = normalize_text(text)
+    code = country_named_in(cleaned) if country is None else country_facts(country).code
+    if code != "IN":
+        return _parse_elsewhere(text, cleaned, code, localities or {})
     found: dict[str, str] = {}
     conflicts: list[str] = []
     landmarks: list[LandmarkReference] = []
@@ -277,14 +317,14 @@ def parse_address(
 
     invalid_pin = False
     codes = re.findall(r"(?<![0-9])([0-9]{3}\s?[0-9]{3})(?![0-9])", cleaned)
-    for code in codes:
-        digits = code.replace(" ", "")
-        if is_valid_pin_code(digits):
-            put("pin_code", digits)
-            cleaned = cleaned.replace(code, " , ")
+    for written in codes:
+        digits = written.replace(" ", "")
+        if is_valid_postal_code(digits, "IN"):
+            put("postal_code", digits)
+            cleaned = cleaned.replace(written, " , ")
         else:
             invalid_pin = True
-            cleaned = cleaned.replace(code, " , ")
+            cleaned = cleaned.replace(written, " , ")
     cleaned = re.sub(r"(?i)\b(?:pin\s*code|pincode|pin)\b\s*[:\-]?|पिन\s*कोड|પિન\s*કોડ", " ", cleaned)
 
     segments: list[str] = []
@@ -331,7 +371,7 @@ def parse_address(
             put("state", segment)
         elif key in _CITIES:
             put("city", segment)
-        elif key == "india":
+        elif country_named_in(segment) == "IN":
             continue
         elif key in known:
             put("locality", known[key])
@@ -350,8 +390,125 @@ def parse_address(
         landmarks=tuple(landmarks),
         unparsed=tuple(unparsed),
         conflicts=tuple(sorted(set(conflicts))),
-        invalid_pin_code=invalid_pin,
+        invalid_postal_code=invalid_pin,
+        country="IN",
         **found,
+    )
+
+
+_AVENUES = frozenset(
+    ["road", "street", "avenue", "boulevard", "lane", "drive", "way", "close", "crescent", "terrace", "highway", "parkway", "quay", "alley", "mews", "rue", "allee", "quai", "calle", "carrera", "avenida", "paseo", "rua", "travessa", "alameda", "via", "viale", "corso", "piazza", "plaza", "jalan", "jl", "soi", "thanon", "ulitsa", "prospekt", "ulica", "straat"]
+)
+#: Street words that are written as part of the name: Friedrichstrasse, Storgatan.
+_JOINED_STREET = re.compile(r"(?:strasse|str|gasse|weg|platz|allee|gatan|gata|vagen|gade|vej|"
+                            r"straat|laan|plein|gracht|utca)$")
+_BUILDINGS = frozenset(
+    ["building", "tower", "towers", "house", "apartment", "residence", "residences", "mansions", "court", "heights", "mall", "centre", "center", "complex", "edificio", "torre", "estate", "hotel", "hospital", "school", "museum", "station"]
+)
+_ROOM = re.compile(
+    r"(?:^|\s)(?:(?:apartment|apt|suite|ste|unit|flat|room|rm|apto)\.?\s*(?:no\.?\s*)?#?|#)\s*"
+    r"([0-9]{1,5}[A-Za-z]?|[A-Za-z]{1,2}-?[0-9]{1,5})(?=$|\s)", re.IGNORECASE,
+)
+_STOREY = re.compile(
+    r"(?:^|\s)(?:([0-9]{1,3})(?:st|nd|rd|th)?\s+(?:floor|fl)|(?:floor|level)\s+([0-9]{1,3}))\b\.?",
+    re.IGNORECASE,
+)
+_HOUSE = r"[0-9]{1,5}[A-Za-z]?(?:\s?[-/]\s?[0-9]{1,5}[A-Za-z]?)?"
+
+
+def _is_street(words: list[str]) -> bool:
+    return any(w in _AVENUES or _JOINED_STREET.search(w) and len(w) > 5 for w in words)
+
+
+def _postal_code(text: str, code: str) -> re.Match[str] | None:
+    """The last text with the country's format that is not a leading house number."""
+    pattern = country_facts(code).postal_pattern
+    if pattern is None:
+        return None
+    hits = list(re.finditer(rf"(?<![\w-])(?:{pattern})(?![\w-])", text, re.IGNORECASE | re.ASCII))
+    if not hits or re.match(r"\s*[^\W\d]", text[hits[-1].end():]) and hits[-1].start() == 0:
+        return None
+    return hits[-1]
+
+
+def _parse_elsewhere(
+    original: str, text: str, code: str | None, localities: Mapping[str, str]
+) -> AddressParts:
+    """General rules for every country without a rule set of its own."""
+    found: dict[str, str] = {}
+    landmarks: list[LandmarkReference] = []
+    unparsed: list[str] = []
+    text = text.replace("〒", " ")
+    match = None if code is None else _postal_code(text, code)
+    town = None
+    if match is not None:
+        found["postal_code"] = " ".join(match.group(0).upper().split())
+        # A marker keeps the place of the code: the town stands in front of or behind it.
+        text = f"{text[:match.start()]} \0 {text[match.end():]}"
+    segments = [s.strip(" .-") for s in re.split(r"[,;\n،、|]+", text)]
+    segments = [s for s in segments if s and (code is None or country_named_in(s) != code)]
+    for i, segment in enumerate(segments):
+        if "\0" not in segment:
+            continue
+        rest = " ".join(segment.replace("\0", " ").split()).strip(" -")
+        region = re.search(r"(?:^|[\s-])([A-Z]{2,3})$", rest)
+        if region:
+            found["state"] = region.group(1)
+            rest = rest[: region.start()].strip(" -")
+        # Only a neighbour without digits or street words can be the town.
+        before = segments[i - 1] if i > 0 else ""
+        if not rest and before and not any(c.isdigit() for c in before):
+            tail = re.fullmatch(r"(.+?)[\s-]+([A-Z]{2,3})", before)
+            if tail and "state" not in found:
+                found["state"], before = tail.group(2), tail.group(1).strip(" -")
+            if before and not _is_street(name_key(before).split()):
+                rest, segments[i - 1] = before, ""
+        town, segments[i] = rest or None, ""
+        if town and (any(c.isdigit() for c in town) or _is_street(name_key(town).split())):
+            town, segments[i] = None, town
+        break
+    if town:
+        found["city"] = town
+    known = {name_key(key): value for key, value in localities.items()}
+    for segment in segments:
+        landmark = next(
+            (LandmarkReference(r, m.group(1).strip()) for r, p in _PREFIX
+             if (m := p.match(segment))), None,
+        )
+        if landmark is not None:
+            landmarks.append(landmark)
+            continue
+        for name, pattern in (("flat", _ROOM), ("floor", _STOREY)):
+            unit = pattern.search(segment)
+            if unit and name not in found:
+                found[name] = next(g for g in unit.groups() if g)
+                segment = f"{segment[:unit.start()]} {segment[unit.end():]}".strip(" .-")
+        number = re.fullmatch(_HOUSE, segment)
+        words = name_key(segment).split()
+        if number is None and _is_street(words):
+            number = re.match(rf"({_HOUSE})\s+(?=\D|[0-9]+(?:st|nd|rd|th)\b)", segment) or re.search(
+                rf"(?<=\D)\s({_HOUSE})$", segment
+            )
+            # "Highway 66" and "5th Avenue" are names, not house numbers.
+            if number and {"highway", "route"} & set(words) and number.start() > 0:
+                number = None
+        if number is not None and "house" not in found:
+            found["house"] = re.sub(r"\s+", "", number.group(0))
+            segment = (segment[: number.start()] + segment[number.end():]).strip(" .-")
+            words = name_key(segment).split()
+        if not segment:
+            continue
+        if " ".join(words) in known and "locality" not in found:
+            found["locality"] = known[" ".join(words)]
+        elif _is_street(words) and "street" not in found:
+            found["street"] = segment
+        elif _BUILDINGS & set(words) and "society" not in found:
+            found["society"] = segment
+        else:
+            unparsed.append(segment)
+    return AddressParts(
+        original, landmarks=tuple(landmarks), unparsed=tuple(unparsed), country=code,
+        **found,  # type: ignore[arg-type]
     )
 
 

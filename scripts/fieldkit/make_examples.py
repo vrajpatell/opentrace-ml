@@ -25,11 +25,11 @@ NOW = "2027-01-15T13:00:00+05:30"
 RATE_CARD = {
     "contract": "lastmile/v1", "policy_id": "invented-rate-card", "version": "1",
     "currency": "INR", "effective_from": "2026-01-01", "effective_to": None,
-    "timezone": "Asia/Kolkata", "base_fee_paise": 2000, "included_distance_m": 1000,
-    "slabs": [{"up_to_m": 5000, "paise_per_km": 600}, {"up_to_m": None, "paise_per_km": 800}],
+    "timezone": "Asia/Kolkata", "base_fee_minor": 2000, "included_distance_m": 1000,
+    "slabs": [{"up_to_m": 5000, "rate_minor": 600}, {"up_to_m": None, "rate_minor": 800}],
     "eligible_legs": ["to_pickup", "delivery"], "distance_basis": "cleaned_gps",
-    "distance_cap_paise": None, "waiting": None, "incentives": [], "rounding": "half_up",
-    "rounding_unit_paise": 1, "minimum_coverage": 0.9,
+    "distance_cap_minor": None, "waiting": None, "incentives": [], "rounding": "half_up",
+    "rounding_unit_minor": 1, "minimum_coverage": 0.9,
 }
 
 
@@ -117,10 +117,10 @@ def requests() -> dict[str, dict]:
             "fixes": trip, "trip_start": start, "trip_end": end,
             "legs": [{"kind": "delivery", "start": start, "end": end}],
             "displayed_m": 1300, "planned_m": 1420, "payout_policy": RATE_CARD,
-            "reported_paise": 1900, "waiting_s": 0,
+            "reported_minor": 1900, "waiting_s": 0,
             "consent": {"granted": True, "purposes": ["distance_audit"]}}),
         "audit_trip.no_rate_card": case("audit_trip", {
-            "fixes": trip, "trip_start": start, "trip_end": end, "reported_paise": 1900,
+            "fixes": trip, "trip_start": start, "trip_end": end, "reported_minor": 1900,
             "consent": {"granted": True, "purposes": ["distance_audit"]}}),
         "benchmark.pins": case("benchmark", {"suite": "pins", "cases": 100, "seed": 1}),
         "real_map.validate_pin": case("validate_pin", {

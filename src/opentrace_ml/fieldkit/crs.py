@@ -1,4 +1,4 @@
-"""Conversions between WGS84 and the metric systems Indian map data uses.
+"""Conversions between WGS84 and the metric systems map data commonly uses.
 
 Everything in fieldkit stores WGS84. UTM (Krüger series, sub-millimetre inside a
 zone) and Web Mercator (EPSG:3857) are supported so inputs can be converted once,

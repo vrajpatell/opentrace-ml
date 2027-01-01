@@ -76,28 +76,29 @@
    "policy_id": "invented-rate-card",
    "policy_version": "1",
    "eligible_distance_m": 1433,
-   "expected_paise": 2260,
-   "reported_paise": 1900,
-   "difference_paise": 360,
-   "expected_range_paise": [
+   "expected_minor": 2260,
+   "reported_minor": 1900,
+   "difference_minor": 360,
+   "expected_range_minor": [
     2239,
     2280
    ],
    "items": [
     {
      "item": "base_fee",
-     "amount_paise": 2000,
+     "amount_minor": 2000,
      "quantity": 1000,
      "detail": "covers first 1000 m"
     },
     {
      "item": "distance",
-     "amount_paise": 260,
+     "amount_minor": 260,
      "quantity": 433,
-     "detail": "600 paise/km"
+     "detail": "INR 6.00/km"
     }
    ],
-   "reasons": []
+   "reasons": [],
+   "currency": "INR"
   }
  },
  "geojson": {

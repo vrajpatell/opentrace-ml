@@ -6,16 +6,16 @@
  "effective_from": "2026-01-01",
  "effective_to": null,
  "timezone": "Asia/Kolkata",
- "base_fee_paise": 2000,
+ "base_fee_minor": 2000,
  "included_distance_m": 1000,
  "slabs": [
   {
    "up_to_m": 5000,
-   "paise_per_km": 600
+   "rate_minor": 600
   },
   {
    "up_to_m": null,
-   "paise_per_km": 800
+   "rate_minor": 800
   }
  ],
  "eligible_legs": [
@@ -23,10 +23,10 @@
   "delivery"
  ],
  "distance_basis": "cleaned_gps",
- "distance_cap_paise": null,
+ "distance_cap_minor": null,
  "waiting": null,
  "incentives": [],
  "rounding": "half_up",
- "rounding_unit_paise": 1,
+ "rounding_unit_minor": 1,
  "minimum_coverage": 0.9
 }

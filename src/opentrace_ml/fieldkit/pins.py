@@ -66,6 +66,8 @@ class PinFinding(Code):
     ACCURACY_NOT_STATED = "accuracy_not_stated"
     ACCURACY_TOO_LOW = "accuracy_too_low"
     NO_FOOTPRINT = "no_footprint"
+    POSITION_FROM_LISTING = "position_from_listing"
+    POSITIONS_DISAGREE = "positions_disagree"
 
 
 @dataclass(frozen=True, slots=True)
@@ -265,6 +267,7 @@ def check_pin(
     door: DoorEstimate | None = None,
     landmark: LatLon | None = None,
     address_conflict: bool = False,
+    positions_disagree: bool = False,
     profile: VehicleProfile = SCOOTER,
     model: PinModel | None = None,
     max_accuracy_m: float = 100.0,
@@ -275,6 +278,11 @@ def check_pin(
     then averages over plausible accuracies. ``landmark`` is the position of a landmark
     named in the address. An address that names another place never yields
     ``consistent``.
+
+    A business listing can be hundreds of metres from the place it names. So when the
+    destination is known only from listings, or map sources put it more than 150 m
+    apart, distance alone gives ``ambiguous`` and no probability, never
+    ``likely_mismatch``. Past arrivals settle the question.
     """
     model = model or PinModel()
     here = (pin.latitude, pin.longitude)
@@ -333,6 +341,15 @@ def check_pin(
         if status is PinStatus.CONSISTENT:
             status = PinStatus.AMBIGUOUS
 
+    listing = destination.level is DestinationLevel.PLACE
+    shown: float | None = probability
+    if listing:
+        findings.append(PinFinding.POSITION_FROM_LISTING)
+    if positions_disagree:
+        findings.append(PinFinding.POSITIONS_DISAGREE)
+    if status is PinStatus.LIKELY_MISMATCH and door is None and (listing or positions_disagree):
+        status, shown = PinStatus.AMBIGUOUS, None
+
     entrances = destination_entrances(dataset, destination, profile, door=door)
     by_gap = sorted(
         entrances, key=lambda e: (distance_m(here, (e.latitude, e.longitude)), e.entrance_id)
@@ -368,7 +385,7 @@ def check_pin(
         "door_gap_m": -1.0 if door_gap is None else min(door_gap, 5000.0),
     }
     return PinReport(
-        status, pin, destination.destination_id, probability, gap, tuple(findings),
+        status, pin, destination.destination_id, shown, gap, tuple(findings),
         tuple(alternatives), nearest, accessible, features,
     )
 

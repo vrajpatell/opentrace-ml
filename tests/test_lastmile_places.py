@@ -55,6 +55,8 @@ from opentrace_ml.lastmile.synthetic import (
     gate_report,
 )
 
+INDIA = "Asia/Kolkata"
+
 # --- Addresses -----------------------------------------------------------------------
 
 
@@ -63,15 +65,15 @@ from opentrace_ml.lastmile.synthetic import (
     [
         ("Flat No. B-402, Tower B, Neelkamal Residency, Opp. Kite Temple, Vadodara 390099",
          {"flat": "B-402", "tower": "B", "society": "Neelkamal Residency",
-          "city": "Vadodara", "pin_code": "390099"},
+          "city": "Vadodara", "postal_code": "390099"},
          LandmarkRelation.OPPOSITE),
         ("मकान नंबर ०१२/अ, नीलकमल सोसायटी, हनुमान मंदिर के सामने, वडोदरा, गुजरात ३९००९९",
          {"house": "012/अ", "society": "नीलकमल सोसायटी", "city": "वडोदरा",
-          "state": "गुजरात", "pin_code": "390099"},
+          "state": "गुजरात", "postal_code": "390099"},
          LandmarkRelation.OPPOSITE),
         ("ફ્લેટ નં ૪૦૨, ટાવર B, નીલકમલ સોસાયટી, હનુમાન મંદિરની સામે, વડોદરા ૩૯૦૦૯૯",
          {"flat": "402", "tower": "B", "society": "નીલકમલ સોસાયટી", "city": "વડોદરા",
-          "pin_code": "390099"},
+          "postal_code": "390099"},
          LandmarkRelation.OPPOSITE),
         ("makan no 007/A, kite galli, hanuman mandir ke piche, Vadodara",
          {"house": "007/A", "street": "kite galli", "city": "Vadodara"},
@@ -80,7 +82,7 @@ from opentrace_ml.lastmile.synthetic import (
     ids=["english", "hindi", "gujarati", "romanized"],
 )
 def test_addresses_in_four_writing_styles(text, expected, relation):
-    address = parse_address(text)
+    address = parse_address(text, country="IN")
     assert {name: getattr(address, name) for name in expected} == expected
     assert [mark.relation for mark in address.landmarks] == [relation]
     assert address.original == text
@@ -88,26 +90,26 @@ def test_addresses_in_four_writing_styles(text, expected, relation):
 
 
 def test_unit_numbers_keep_leading_zeros_and_separators():
-    assert parse_address("H.No. 0012/3-A, Kite Galli").house == "0012/3-A"
-    assert parse_address("Flat 007, Maple Park").flat == "007"
+    assert parse_address("H.No. 0012/3-A, Kite Galli", country="IN").house == "0012/3-A"
+    assert parse_address("Flat 007, Maple Park", country="IN").flat == "007"
 
 
 def test_problems_in_the_text_are_reported_not_repaired():
-    assert parse_address("Maple Park, Vadodara 090099").invalid_pin_code
-    two = parse_address("A/12 Maple Park, 390001, 390002")
-    assert "pin_code" in two.conflicts
-    assert parse_address("near lake").society is None
-    empty = parse_address("")
+    assert parse_address("Maple Park, Vadodara 090099", country="IN").invalid_postal_code
+    two = parse_address("A/12 Maple Park, 390001, 390002", country="IN")
+    assert "postal_code" in two.conflicts
+    assert parse_address("near lake", country="IN").society is None
+    empty = parse_address("", country="IN")
     assert empty.society is None and empty.landmarks == ()
 
 
 @settings(max_examples=300, deadline=None)
 @given(st.text(max_size=120))
 def test_any_text_parses_without_loss_of_the_original(text):
-    address = parse_address(text)
+    address = parse_address(text, country="IN")
     assert address.original == text
-    assert address.pin_code is None or (
-        len(address.pin_code) == 6 and address.pin_code.isascii() and address.pin_code[0] != "0"
+    assert address.postal_code is None or (
+        len(address.postal_code) == 6 and address.postal_code.isascii() and address.postal_code[0] != "0"
     )
 
 
@@ -124,7 +126,7 @@ def test_names_match_across_scripts_but_numbers_must_agree():
 
 
 def test_queries_never_contain_unit_numbers_or_raw_text():
-    query = GeocodeQuery.from_address(parse_address(ADDRESS))
+    query = GeocodeQuery.from_address(parse_address(ADDRESS, country="IN"))
     values = " ".join(str(getattr(query, name)) for name in GeocodeQuery.__dataclass_fields__)
     assert "402" not in values and "Tower" not in values
     assert not {"house", "flat", "floor", "original"} & set(GeocodeQuery.__dataclass_fields__)
@@ -133,7 +135,7 @@ def test_queries_never_contain_unit_numbers_or_raw_text():
 def test_hindi_name_resolves_to_the_same_place():
     gazetteer = build_gazetteer()
     parts = parse_address("नीलकमल रेजीडेंसी, काइट नगर, वडोदरा 390099",
-                          localities=gazetteer.localities)
+                          localities=gazetteer.localities, country="IN")
     found = gazetteer.geocode(GeocodeQuery.from_address(parts))
     societies = [c for c in found if c.level is ResolutionLevel.SOCIETY]
     assert societies[0].place_id == "neelkamal-east"
@@ -194,7 +196,7 @@ def pin(x, y, accuracy=10.0, source=ObservationSource.CUSTOMER_PIN, age_s=60.0):
 
 
 def check(position, text=ADDRESS, **options):
-    address = parse_address(text, localities=GAZETTEER.localities)
+    address = parse_address(text, localities=GAZETTEER.localities, country="IN")
     candidates = GAZETTEER.geocode(GeocodeQuery.from_address(address))
     return validate_pin(position, address, candidates, now=DEMO_NOW, network=build_network(),
                         **options)
@@ -233,7 +235,7 @@ def test_pins_that_cannot_be_judged():
     assert unknown.status is PinStatus.INSUFFICIENT_EVIDENCE
 
 
-def test_same_name_societies_and_wrong_pin_codes():
+def test_same_name_societies_and_wrong_postal_codes():
     no_locality = check(pin(-100, 320), "Neelkamal Residency, Vadodara")
     assert no_locality.status is PinStatus.AMBIGUOUS
     assert no_locality.competing_place_ids == ("neelkamal-east", "neelkamal-south")
@@ -241,7 +243,7 @@ def test_same_name_societies_and_wrong_pin_codes():
     assert wrong.status is PinStatus.AMBIGUOUS
     assert wrong.requires_confirmation
     invalid = check(pin(-100, 320), "Neelkamal Residency, Banyan Road, Kite Nagar, 090099")
-    assert ReasonCode.PIN_CODE_INVALID in invalid.reasons
+    assert ReasonCode.POSTAL_CODE_INVALID in invalid.reasons
 
 
 def test_right_society_other_gate_is_not_a_wrong_building():
@@ -270,7 +272,7 @@ def test_building_rules_never_invent_a_way_to_a_flat():
     directory = build_directory()
 
     def stop(text):
-        return directory.final_stop("neelkamal-east", parse_address(text))
+        return directory.final_stop("neelkamal-east", parse_address(text, country="IN"))
 
     assert stop("Flat 402, Tower B").target_nodes == ("tower-b-4", "tower-b")
     assert stop("B-402, Neelkamal Residency").target_nodes == ("tower-b-4", "tower-b")
@@ -346,7 +348,7 @@ def test_expired_stale_closed_and_missing_entrances():
     day = timedelta(days=1)
     assert only(replace(east, valid_until=DEMO_NOW)) == (ReasonCode.ENTRANCE_EXPIRED,)
     assert ReasonCode.ENTRANCE_STALE in only(replace(east, observed_at=DEMO_NOW - 400 * day))
-    evening = WeeklySchedule((OpenWindow(frozenset(range(7)), "18:00", "22:00"),))
+    evening = WeeklySchedule((OpenWindow(frozenset(range(7)), "18:00", "22:00"),), INDIA)
     assert only(replace(east, hours=evening)) == (ReasonCode.COUNTER_CLOSED,)
     nothing = gates_decision([])
     assert nothing.status is DecisionStatus.INSUFFICIENT_EVIDENCE
@@ -399,7 +401,8 @@ def test_historical_entrances_need_consent_and_distinct_confirmed_trips():
     consent = ProcessingConsent(frozenset({"entrance_inference"}), True)
 
     def infer(items, given=consent):
-        return entrances_from_arrivals(NETWORK, items, consent=given, now=DEMO_NOW)
+        return entrances_from_arrivals(NETWORK, items, consent=given, now=DEMO_NOW,
+                                      drives_on_left=True)
 
     for refused in (ProcessingConsent(frozenset({"entrance_inference"})),
                     ProcessingConsent(frozenset({"distance_audit"}), True)):

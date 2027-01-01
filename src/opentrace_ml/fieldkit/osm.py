@@ -117,6 +117,8 @@ class OsmLayers:
     #: House numbers by building ID, where mapped.
     house_numbers: Mapping[str, str]
     report: Mapping[str, int]
+    #: Names by building ID, where mapped.
+    building_names: Mapping[str, str] = field(default_factory=dict)
 
 
 def read_osm(path: Path, *, box: GeoBox | None = None) -> OsmExtract:
@@ -234,11 +236,13 @@ def gate_access(tags: Mapping[str, str]) -> dict[VehicleClass, Access]:
     return {v: access.get(v, Access.UNKNOWN) for v in VehicleClass}
 
 
-def way_rules(tags: Mapping[str, str], report: Counter[str] | None = None) -> list[AccessRule]:
+def way_rules(
+    tags: Mapping[str, str], report: Counter[str] | None = None, country: str | None = None
+) -> list[AccessRule]:
     """Access and direction rules of a road way, least specific first."""
     report = Counter() if report is None else report
     rules = []
-    current = default_access(tags.get("highway", "road"))
+    current = default_access(tags.get("highway", "road"), country)
     for key, vehicles in _ACCESS_KEYS:
         if key in tags:
             value = _VALUES.get(tags[key], Access.UNKNOWN)
@@ -352,7 +356,7 @@ def _steps(
     return steps
 
 
-def to_layers(extract: OsmExtract) -> OsmLayers:
+def to_layers(extract: OsmExtract, country: str | None = None) -> OsmLayers:
     """Convert an extract into the records :func:`build_network` and the pin checks use."""
     report: Counter[str] = Counter()
     roads = {
@@ -394,7 +398,7 @@ def to_layers(extract: OsmExtract) -> OsmLayers:
         records.append(
             RoadRecord(
                 f"w{key}", tuple(line), nodes, tags["highway"], f"OpenStreetMap:w{key}",
-                "OpenStreetMap", name=tags.get("name"), rules=tuple(way_rules(tags, report)),
+                "OpenStreetMap", name=tags.get("name"), rules=tuple(way_rules(tags, report, country)),
                 levels=(Attribute(level),) if level else (), structures=tuple(structure[:1]),
                 surfaces=(Attribute(tags["surface"]),) if "surface" in tags else (),
                 widths=(Attribute(width),) if width else (),
@@ -405,7 +409,7 @@ def to_layers(extract: OsmExtract) -> OsmLayers:
              access=gate_access(n.tags), name=n.tags.get("name"))
         for key, n in sorted(extract.nodes.items()) if n.tags.get("barrier") in _GATES
     ]
-    buildings, areas, walls, numbers = [], [], [], {}
+    buildings, areas, walls, numbers, names = [], [], [], {}, {}
     doors: dict[int, str] = {}
     for key, way in sorted(extract.ways.items()):
         ring = [
@@ -420,6 +424,8 @@ def to_layers(extract: OsmExtract) -> OsmLayers:
             doors.update(dict.fromkeys(way.nodes, building_id))
             if "addr:housenumber" in tags:
                 numbers[building_id] = tags["addr:housenumber"]
+            if "name" in tags:
+                names[building_id] = tags["name"]
         elif tags.get("barrier") in _WALLS and len(ring) >= 2:
             walls.append(Wall(f"wall:w{key}", tuple(ring)))
         elif closed and (tags.get("landuse") in _AREAS or tags.get("amenity") in _CAMPUSES):
@@ -439,5 +445,5 @@ def to_layers(extract: OsmExtract) -> OsmLayers:
     )
     return OsmLayers(
         tuple(records), turns, tuple(gates), tuple(walls), tuple(buildings), tuple(areas),
-        tuple(entrances), numbers, dict(report),
+        tuple(entrances), numbers, dict(report), names,
     )

@@ -1,4 +1,4 @@
-"""Offline building blocks for last-mile delivery in Indian neighbourhoods.
+"""Offline building blocks for last-mile delivery, in any country.
 
 Start with :func:`plan_last_mile`, or use the parts on their own:
 
@@ -25,7 +25,7 @@ from .address import (
     AddressParts,
     LandmarkReference,
     LandmarkRelation,
-    is_valid_pin_code,
+    is_valid_postal_code,
     name_key,
     name_similarity,
     parse_address,
@@ -272,7 +272,7 @@ __all__ = [
     "decide_replan",
     "entrances_from_arrivals",
     "hazards_on_path",
-    "is_valid_pin_code",
+    "is_valid_postal_code",
     "measure_observed_distance",
     "metres_to_km",
     "name_key",

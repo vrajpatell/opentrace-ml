@@ -30,7 +30,9 @@ FICTIONAL_POLICY = PayoutPolicy(
     policy_id="fictional-demo-card",
     version="1",
     effective_from=date(2026, 1, 1),
-    base_fee_paise=3000,
+    currency="INR",
+    timezone="Asia/Kolkata",
+    base_fee_minor=3000,
     included_distance_m=2000,
     slabs=(DistanceSlab(None, 800),),
     eligible_legs=frozenset({LegKind.DELIVERY}),
@@ -177,7 +179,7 @@ def run_demo(scenario: str = "base") -> dict[str, object]:
     """Return the plan and, when a delivery route exists, tracking and audits."""
     plan = plan_last_mile(**build_scenario(scenario).arguments)  # type: ignore[arg-type]
     agreed = reconcile_payout(
-        FICTIONAL_POLICY, completed_at=DEMO_NOW, eligible_distance_m=3250, reported_paise=3600
+        FICTIONAL_POLICY, completed_at=DEMO_NOW, eligible_distance_m=3250, reported_minor=3600
     )
     report: dict[str, object] = {
         "notice": "Fictional neighbourhood, trip and rate card. Not any company's data.",
@@ -200,7 +202,7 @@ def run_demo(scenario: str = "base") -> dict[str, object]:
             consent=ProcessingConsent(frozenset({"distance_audit"}), True),
         )
         payout = reconcile_payout(
-            FICTIONAL_POLICY, completed_at=legs[-1].end, reported_paise=3000, audit=audit
+            FICTIONAL_POLICY, completed_at=legs[-1].end, reported_minor=3000, audit=audit
         )
         audits[name] = {
             "coverage": audit.coverage,
@@ -226,8 +228,8 @@ def _payout_text(result: dict[str, object] | PayoutReconciliation) -> str:
     assert isinstance(result, dict)
     if result["status"] == "indeterminate":
         return f"indeterminate ({', '.join(result['reasons'])})"  # type: ignore[arg-type]
-    expected, reported = result["expected_paise"], result["reported_paise"]
-    difference = result["difference_paise"]
+    expected, reported = result["expected_minor"], result["reported_minor"]
+    difference = result["difference_minor"]
     assert isinstance(expected, int) and isinstance(reported, int) and isinstance(difference, int)
     return (
         f"expected ₹{expected / 100:.2f}, reported ₹{reported / 100:.2f}, "

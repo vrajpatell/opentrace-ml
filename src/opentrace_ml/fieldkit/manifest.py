@@ -14,7 +14,9 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from ..lastmile.access import _zone
 from ..lastmile.contracts import identifier, timestamp
+from ..world import country
 from ._http import file_sha256
 from .regions import GeoBox
 
@@ -86,6 +88,10 @@ class DatasetManifest:
     limitations: tuple[str, ...] = ()
     consent_purposes: tuple[str, ...] = ()
     delete_by: str | None = None
+    #: ISO 3166-1 code and IANA zone of the area. Without them, rules that depend on
+    #: the country or the local clock stay unknown.
+    country: str | None = None
+    timezone: str | None = None
 
     def __post_init__(self) -> None:
         dataset_name(self.dataset_id)
@@ -104,6 +110,10 @@ class DatasetManifest:
         if not self.sources:
             raise DatasetError("A dataset must name its sources")
         GeoBox(*self.box)
+        if self.country is not None and country(self.country).code != self.country:
+            raise DatasetError("country must be a two-letter code in capitals")
+        if self.timezone is not None:
+            _zone(self.timezone)
         for name in self.files:
             if not _FILE_NAME.fullmatch(name) or name == MANIFEST_NAME:
                 raise DatasetError("File names must be plain names inside the dataset folder")

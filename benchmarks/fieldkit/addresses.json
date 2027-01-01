@@ -37,7 +37,7 @@
      "cases": 500
     }
    },
-   "pin_code_centre": {
+   "postal_code_centre": {
     "median": 1058.447,
     "p95": 5698.601,
     "p99": 8971.008,

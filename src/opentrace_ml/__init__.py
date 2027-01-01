@@ -11,6 +11,7 @@ from .conformal import ConformalTrafficForecaster, conformal_quantile
 from .detectors import RTMDetDetector
 from .direct import DirectTrafficForecaster
 from .drift import PageHinkleyDetector
+from .engine import OpenTrace, PinCheck
 from .ensemble import (
     HorizonEnsembleForecaster,
     ModelSelectionPath,
@@ -95,8 +96,10 @@ __all__ = [
     "ModelSelectionPath",
     "NeuralTrafficForecaster",
     "OnlineTrafficForecaster",
+    "OpenTrace",
     "PageHinkleyDetector",
     "PerClassDetectionMetrics",
+    "PinCheck",
     "PortableEnsembleModel",
     "PortableNeuralModel",
     "PortableTrafficModel",

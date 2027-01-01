@@ -1,8 +1,10 @@
-"""Match Indian address text in English, Hindi and Gujarati to known names.
+"""Match address text to known place names, with the rules of the dataset's country.
 
-Everything runs on a CPU without a language model. Devanagari and Gujarati are
-romanised, spelling variants are folded into one sound key, and character n-grams
-compare what is left. A match proposes a place; it never proves one.
+Everything runs on a CPU without a language model. Character n-grams compare names
+after case, accents and common abbreviations are evened out. For India, Devanagari and
+Gujarati are also romanised and spelling variants folded into one sound key; those rules
+would confuse names elsewhere, so they apply only there. A match proposes a place; it
+never proves one.
 """
 
 from __future__ import annotations
@@ -10,11 +12,14 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from ..lastmile._geometry import distance_m
 from ..lastmile.address import AddressParts, name_key, normalize_text, parse_address
 from .dataset import Dataset
+from .regions import region
+from .street_addresses import StreetIndex
 
 #: Vadodara localities: spellings seen in listings, and both local scripts.
 #: Written by hand from common usage; extend it through ``aliases``.
@@ -93,7 +98,7 @@ _SOUNDS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
 
 
 def sound_key(text: str) -> str:
-    """Key that joins common spellings: Fategunj, Fatehganj and ફતેહગંજ meet."""
+    """Key that joins common Indian spellings: Fategunj, Fatehganj and ફતેહગંજ meet."""
     words = []
     for word in name_key(romanise(name_key(text))).split():
         if not any(c.isdigit() for c in word):
@@ -117,16 +122,16 @@ def house_number_key(text: str) -> str | None:
 
 
 def find_locality(
-    text: str, aliases: Mapping[str, Sequence[str]] | None = None
+    text: str, aliases: Mapping[str, Sequence[str]], *, key: Callable[[str], str] = sound_key
 ) -> str | None:
-    """The longest known locality whose name appears in ``text``."""
-    table = {**LOCALITY_ALIASES, **(aliases or {})}
-    padded, found = f" {sound_key(text)} ", []
-    for name, variants in table.items():
+    """The longest locality of ``aliases`` whose name appears in ``text``."""
+    fold = key
+    padded, found = f" {fold(text)} ", []
+    for name, variants in aliases.items():
         for variant in {name, *variants}:
-            key = sound_key(variant)
-            if f" {key} " in padded:
-                found.append((len(key), name))
+            key_text = fold(variant)
+            if f" {key_text} " in padded:
+                found.append((len(key_text), name))
     return max(found)[1] if found else None
 
 
@@ -137,12 +142,13 @@ class NameMatch:
 
 
 class NameIndex:
-    """TF-IDF over character n-grams of :func:`sound_key`, with cosine scores."""
+    """TF-IDF over character n-grams of each name's ``key``, with cosine scores."""
 
     def __init__(
-        self, items: Iterable[tuple[str, str]], *, sizes: tuple[int, ...] = (2, 3, 4)
+        self, items: Iterable[tuple[str, str]], *, sizes: tuple[int, ...] = (2, 3, 4),
+        key: Callable[[str], str] = sound_key,
     ) -> None:
-        self._sizes = sizes
+        self._sizes, self._key = sizes, key
         grams = [(item_id, self._grams(text)) for item_id, text in items]
         counts = Counter(g for _, row in grams for g in row)
         total = len(grams)
@@ -156,7 +162,7 @@ class NameIndex:
 
     def _grams(self, text: str) -> Counter[str]:
         found: Counter[str] = Counter()
-        for word in sound_key(text).split():
+        for word in self._key(text).split():
             padded = f" {word} "
             for size in self._sizes:
                 found.update(padded[i : i + size] for i in range(len(padded) - size + 1))
@@ -190,6 +196,8 @@ class AddressMatch:
     parts: AddressParts
     landmark_id: str | None = None
     locality: str | None = None
+    #: Map sources put this place more than 150 m apart.
+    positions_disagree: bool = False
 
 
 class AddressBook:
@@ -200,9 +208,15 @@ class AddressBook:
         named = {c.compound_id: c.name for c in dataset.compounds if c.name}
         taken = set(named.values())
         named.update({a.area_id: a.name for a in dataset.areas if a.name and a.name not in taken})
+        named.update({k: v for k, v in dataset.building_names.items() if v not in taken})
         named.update({p.place_id: p.name for p in dataset.places})
         self.names: dict[str, str] = {k: v for k, v in named.items() if v}
-        self._index = NameIndex(self.names.items())
+        indian = dataset.country == "IN"
+        self._key = sound_key if indian else name_key
+        self._index = NameIndex(self.names.items(), key=self._key)
+        local = indian and dataset.box.intersects(region("vadodara").box)
+        self._localities = LOCALITY_ALIASES if local else {}
+        self._streets = StreetIndex(dataset.addresses, dataset.country)
         self._numbers: dict[str, list[str]] = {}
         for building_id, number in dataset.house_numbers.items():
             key = house_number_key(number)
@@ -210,21 +224,35 @@ class AddressBook:
                 self._numbers.setdefault(key, []).append(building_id)
 
     def match(
-        self, text: str, *, min_score: float = 0.62, min_lead: float = 0.08
+        self, text: str, *, min_score: float | None = None, min_lead: float = 0.08
     ) -> AddressMatch:
-        """Resolve ``text``; ties and weak matches stay unresolved."""
-        parts = parse_address(text)
+        """Resolve ``text``; ties and weak matches stay unresolved.
+
+        ``min_score`` defaults to 0.62 in India, where it was tuned, and to 0.9
+        elsewhere: a shop inside a department store shares most of its name.
+
+        A mapped outline outranks business listings of the same name, whose positions are
+        often hundreds of metres off. ``positions_disagree`` then says that one differs.
+
+        When no name decides, a house number and street on which listings agree does.
+        """
+        if min_score is None:
+            min_score = 0.62 if self.dataset.country == "IN" else 0.9
+        parts = parse_address(text, country=self.dataset.country)
         pieces = [
-            p for p in (parts.society, parts.street, *parts.unparsed) if p and len(sound_key(p)) > 2
+            p for p in (parts.society, parts.street, *parts.unparsed)
+            if p and (len(self._key(p)) > 2 or not p.isascii())
         ]
         best: dict[str, float] = {}
         for piece in pieces:
-            for match in self._index.search(piece):
+            for match in self._index.search(piece, 20):
                 best[match.item_id] = max(best.get(match.item_id, 0.0), match.score)
-        ranked = sorted(best.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
-        found = tuple(NameMatch(k, round(v, 4)) for k, v in ranked)
-        clear = bool(found) and found[0].score >= min_score and (
-            len(found) == 1 or found[0].score - found[1].score >= min_lead
+        listed = self.dataset.place
+        ranked = sorted(best.items(), key=lambda kv: (-round(kv[1], 4), kv[0] in listed, kv[0]))
+        every = [NameMatch(k, round(v, 4)) for k, v in ranked]
+        rivals = [m for m in every[1:] if every[0].score - m.score < min_lead]
+        clear = bool(every) and every[0].score >= min_score and (
+            not rivals or self._only_listings(every[0], rivals)
         )
         landmark = None
         for reference in parts.landmarks:
@@ -234,6 +262,29 @@ class AddressBook:
             ):
                 landmark = hits[0].item_id
                 break
+        street = self._streets.find(text, parts.postal_code)
+        resolved = every[0].item_id if clear else None
+        others = [m.item_id for m in rivals] if clear else []
+        if street is not None:
+            if resolved is None:
+                resolved = street.address_id
+            else:
+                others.append(street.address_id)
         return AddressMatch(
-            found[0].item_id if clear else None, found, parts, landmark, find_locality(text)
+            resolved, tuple(every[:5]), parts, landmark,
+            find_locality(text, self._localities, key=self._key),
+            resolved is not None and any(self._far_apart(resolved, other) for other in others),
         )
+
+    def _only_listings(self, top: NameMatch, rivals: Sequence[NameMatch]) -> bool:
+        """Whether ``top`` is an outline and every rival a listing of the same name."""
+        listed, name = self.dataset.place, self._key(self.names[top.item_id])
+        return top.item_id not in listed and all(
+            m.item_id in listed and self._key(self.names[m.item_id]) == name for m in rivals
+        )
+
+    def _far_apart(self, one: str, other: str) -> bool:
+        from .doors import find_destination
+
+        a, b = (find_destination(self.dataset, i) for i in (one, other))
+        return a is not None and b is not None and distance_m(a.centre, b.centre) > 150

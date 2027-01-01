@@ -6,7 +6,8 @@ import hashlib
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime
+from datetime import timezone as tz
 from pathlib import Path
 
 from ..lastmile._geometry import LatLon, point_in_polygon
@@ -18,6 +19,7 @@ from .layers import Building, BuildingLayer, Compound, MapArea, MapPlace
 from .manifest import DatasetManifest, Source
 from .osm import read_osm, to_layers
 from .regions import GeoBox
+from .street_addresses import from_listings
 
 PIPELINE_VERSION = "1"
 ODBL = ("ODbL-1.0", "https://opendatacommons.org/licenses/odbl/1-0/")
@@ -110,7 +112,8 @@ def places_source(release: str, retrieved_at: str) -> Source:
         "https://docs.overturemaps.org/attribution/",
         "Overture Maps Foundation; Meta, Microsoft, Foursquare, AllThePlaces",
         "https://docs.overturemaps.org/guides/places/", retrieved_at,
-        "Phone numbers, emails and postal addresses are left out",
+        "Phone numbers and emails are left out. Street addresses are kept only as the "
+        "median position of two or more listings that agree",
     )
 
 
@@ -118,7 +121,7 @@ def from_overture(
     raw: Path, dataset_id: str, box: GeoBox, *, release: str, retrieved_at: datetime,
     detections: Iterable[DetectedBuilding] | None = None,
     detection_source: Source | None = None,
-    with_places: bool = True,
+    with_places: bool = True, country: str | None = None, timezone: str | None = None,
 ) -> Dataset:
     """Build a dataset from the parquet extracts that :func:`overture.extract` wrote."""
     records, turns = overture_layers.read_roads(raw / "segment.parquet")
@@ -134,7 +137,14 @@ def from_overture(
             p for p in overture_layers.read_places(raw / "place.parquet")
             if box.contains(p.latitude, p.longitude)
         ]
-    when = retrieved_at.astimezone(timezone.utc).isoformat()
+    addresses = []
+    if places:
+        addresses = [
+            a for a in from_listings(
+                overture_layers.read_listing_addresses(raw / "place.parquet"), country
+            ) if box.contains(a.latitude, a.longitude)
+        ]
+    when = retrieved_at.astimezone(tz.utc).isoformat()
     sources = [overture_source(release, when)]
     if places:
         sources.append(places_source(release, when))
@@ -148,6 +158,7 @@ def from_overture(
     built = build_network(
         roads, gates=[g for g in gates if box.contains(g.latitude, g.longitude)], turns=turns,
         graph_version=f"{dataset_id}/{release}", provenance=f"Overture {release}",
+        country=country, timezone=timezone,
     )
     compounds, owned = find_compounds(built.network, built.gates, buildings)
     centres = {b.building_id: b.centre for b in buildings}
@@ -156,6 +167,7 @@ def from_overture(
         dataset_id, f"{release}+{_version(inputs, box)}", when, "public", "real_map",
         tuple(box.as_list()), tuple(sources), {},  # type: ignore[arg-type]
         processing={"pipeline": PIPELINE_VERSION, **built.report.as_dict()}, limitations=_LIMITS,
+        country=country, timezone=timezone,
     )
     return Dataset(
         manifest, built.network, BuildingLayer.build(buildings), tuple(owned),
@@ -163,22 +175,28 @@ def from_overture(
         tuple(sorted((a for a in areas if any(box.contains(*p) for p in a.ring)),
                      key=lambda a: a.area_id)),
         tuple(w for w in walls if any(box.contains(*p) for p in w.line)),
+        building_names={
+            k: v for k, v in
+            overture_layers.read_building_names(raw / "building.parquet").items() if k in centres
+        },
+        addresses=tuple(addresses),
     )
 
 
 def from_osm(
     path: Path, dataset_id: str, box: GeoBox, *, version: str, retrieved_at: datetime,
-    url: str = "",
+    url: str = "", country: str | None = None, timezone: str | None = None,
 ) -> Dataset:
     """Build a dataset from a raw OSM extract, with its turn-restriction relations."""
-    layers = to_layers(read_osm(path, box=box))
+    layers = to_layers(read_osm(path, box=box), country)
     built = build_network(
         layers.roads, gates=layers.gates, turns=layers.turns,
         graph_version=f"{dataset_id}/{version}", provenance=f"OpenStreetMap {version}",
+        country=country, timezone=timezone,
     )
     compounds, owned = find_compounds(built.network, built.gates, layers.buildings)
     centres = {b.building_id: b.centre for b in layers.buildings}
-    when = retrieved_at.astimezone(timezone.utc).isoformat()
+    when = retrieved_at.astimezone(tz.utc).isoformat()
     source = Source(
         "OpenStreetMap", version, *ODBL, "© OpenStreetMap contributors",
         url or "https://www.openstreetmap.org/copyright", when,
@@ -188,10 +206,10 @@ def from_osm(
         tuple(box.as_list()), (source,), {},  # type: ignore[arg-type]
         processing={"pipeline": PIPELINE_VERSION, **built.report.as_dict(),
                     **{f"osm_{k}": v for k, v in sorted(layers.report.items())}},
-        limitations=_LIMITS,
+        limitations=_LIMITS, country=country, timezone=timezone,
     )
     return Dataset(
         manifest, built.network, BuildingLayer.build(layers.buildings), tuple(owned),
         tuple(_named(compounds, layers.areas, centres)), (), layers.areas, layers.walls,
-        layers.entrances, layers.house_numbers,
+        layers.entrances, layers.house_numbers, layers.building_names,
     )

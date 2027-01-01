@@ -31,6 +31,7 @@ nav:
   - Home: index.md
   - ML capabilities: ML_CAPABILITIES.md
   - Last-mile delivery: LAST_MILE.md
+  - Any place in the world: WORLDWIDE.md
   - Fieldkit:
       - Real maps and the JSON contract: FIELDKIT.md
       - Evaluation and field trials: FIELD_EVALUATION.md
@@ -79,6 +80,9 @@ nav:
           - hmm_matching: api/hmm_matching.md
           - routing: api/routing.md
           - aggregation: api/aggregation.md
+      - Any place:
+          - engine: api/engine.md
+          - world: api/world.md
       - Last-mile delivery: api/lastmile.md
       - Contracts:
           - models: api/models.md

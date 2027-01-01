@@ -1,7 +1,8 @@
 """Exact payout arithmetic for a policy the caller supplies.
 
-OpenTrace ships no company's rates and never infers one. Money is integer paise;
-intermediate values are exact fractions, rounded only where the policy says so. A
+OpenTrace ships no company's rates and never infers one. Money is a whole number
+of the currency's minor unit: cents, pence, paise, fils, or yen, which has none.
+Intermediate values are exact fractions, rounded only where the policy says so. A
 result compares numbers. It does not say why they differ, assign blame, or change
 any payment.
 """
@@ -14,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from fractions import Fraction
 
+from ..world import format_money, minor_units
 from .access import _zone
 from .contracts import (
     CONTRACT_VERSION,
@@ -56,30 +58,43 @@ class DistanceBasis(Code):
     DISPLAYED = "displayed"
 
 
+class DistanceUnit(Code):
+    """What a rate is quoted per. Distances themselves are always metres."""
+
+    KILOMETRE = "km"
+    MILE = "mi"
+
+
+_METRES = {DistanceUnit.KILOMETRE: Fraction(1000), DistanceUnit.MILE: Fraction(1609344, 1000)}
+
+
 @dataclass(frozen=True, slots=True)
 class DistanceSlab:
-    """Marginal rate for eligible metres up to ``up_to_m`` (``None`` = no limit)."""
+    """Marginal rate for eligible metres up to ``up_to_m`` (``None`` = no limit).
+
+    ``rate_minor`` is per kilometre or mile, as the policy's ``distance_unit`` says.
+    """
 
     up_to_m: int | None
-    paise_per_km: int
+    rate_minor: int
 
     def __post_init__(self) -> None:
         if self.up_to_m is not None and _whole(self.up_to_m, "up_to_m") == 0:
             raise ValueError("up_to_m must be positive")
-        _whole(self.paise_per_km, "paise_per_km")
+        _whole(self.rate_minor, "rate_minor")
 
 
 @dataclass(frozen=True, slots=True)
 class WaitingCharge:
     free_seconds: int
-    paise_per_minute: int
-    cap_paise: int | None = None
+    minor_per_minute: int
+    cap_minor: int | None = None
 
     def __post_init__(self) -> None:
         _whole(self.free_seconds, "free_seconds")
-        _whole(self.paise_per_minute, "paise_per_minute")
-        if self.cap_paise is not None:
-            _whole(self.cap_paise, "cap_paise")
+        _whole(self.minor_per_minute, "minor_per_minute")
+        if self.cap_minor is not None:
+            _whole(self.cap_minor, "cap_minor")
 
 
 @dataclass(frozen=True, slots=True)
@@ -87,12 +102,12 @@ class Incentive:
     """Fixed amount paid when eligible distance reaches ``min_eligible_m``."""
 
     incentive_id: str
-    amount_paise: int
+    amount_minor: int
     min_eligible_m: int = 0
 
     def __post_init__(self) -> None:
         identifier(self.incentive_id, "incentive_id")
-        _whole(self.amount_paise, "amount_paise")
+        _whole(self.amount_minor, "amount_minor")
         _whole(self.min_eligible_m, "min_eligible_m")
 
 
@@ -100,51 +115,56 @@ class Incentive:
 class PayoutPolicy:
     """A versioned rate card supplied by the caller.
 
-    ``base_fee_paise`` covers the first ``included_distance_m``. Slabs price the
+    ``currency`` is an ISO 4217 code and ``timezone`` an IANA name; neither has a
+    default, because a wrong guess would price the trip or its date wrongly. Every
+    ``*_minor`` amount is in that currency's minor unit.
+
+    ``base_fee_minor`` covers the first ``included_distance_m``. Slabs price the
     metres beyond that, prorated to the metre, and their limits count from zero.
-    Each item is rounded to a multiple of ``rounding_unit_paise``.
+    Each item is rounded to a multiple of ``rounding_unit_minor``.
     """
 
     policy_id: str
     version: str
     effective_from: date
-    base_fee_paise: int
+    base_fee_minor: int
     included_distance_m: int
     slabs: tuple[DistanceSlab, ...]
     eligible_legs: frozenset[LegKind]
     distance_basis: DistanceBasis
+    currency: str
+    timezone: str
     effective_to: date | None = None
-    currency: str = "INR"
-    timezone: str = "Asia/Kolkata"
-    distance_cap_paise: int | None = None
+    distance_unit: DistanceUnit = DistanceUnit.KILOMETRE
+    distance_cap_minor: int | None = None
     waiting: WaitingCharge | None = None
     incentives: tuple[Incentive, ...] = ()
     rounding: Rounding = Rounding.HALF_UP
-    rounding_unit_paise: int = 1
+    rounding_unit_minor: int = 1
     #: Observed share of eligible time needed to audit a GPS-based distance.
     minimum_coverage: float = 0.95
 
     def __post_init__(self) -> None:
         identifier(self.policy_id, "policy_id")
         identifier(self.version, "version")
-        if self.currency != "INR":
-            raise ValueError("Only INR (paise) policies are supported")
+        minor_units(self.currency)
         _zone(self.timezone)
         for value in (self.effective_from, self.effective_to):
             if value is not None and (isinstance(value, datetime) or not isinstance(value, date)):
                 raise TypeError("Effective dates must be dates")
         if self.effective_to is not None and self.effective_to < self.effective_from:
             raise ValueError("effective_to cannot precede effective_from")
-        _whole(self.base_fee_paise, "base_fee_paise")
+        _whole(self.base_fee_minor, "base_fee_minor")
         _whole(self.included_distance_m, "included_distance_m")
-        if self.distance_cap_paise is not None:
-            _whole(self.distance_cap_paise, "distance_cap_paise")
-        if _whole(self.rounding_unit_paise, "rounding_unit_paise") == 0:
-            raise ValueError("rounding_unit_paise must be positive")
+        if self.distance_cap_minor is not None:
+            _whole(self.distance_cap_minor, "distance_cap_minor")
+        if _whole(self.rounding_unit_minor, "rounding_unit_minor") == 0:
+            raise ValueError("rounding_unit_minor must be positive")
         object.__setattr__(self, "slabs", tuple(self.slabs))
         object.__setattr__(self, "incentives", tuple(self.incentives))
         object.__setattr__(self, "rounding", Rounding(self.rounding))
         object.__setattr__(self, "distance_basis", DistanceBasis(self.distance_basis))
+        object.__setattr__(self, "distance_unit", DistanceUnit(self.distance_unit))
         object.__setattr__(self, "eligible_legs", frozenset(map(LegKind, self.eligible_legs)))
         if not self.slabs or self.slabs[-1].up_to_m is not None:
             raise ValueError("The last distance slab must be open-ended")
@@ -171,27 +191,28 @@ class PayoutPolicy:
             "effective_to": None if self.effective_to is None else self.effective_to.isoformat(),
             "currency": self.currency,
             "timezone": self.timezone,
-            "base_fee_paise": self.base_fee_paise,
+            "distance_unit": self.distance_unit.value,
+            "base_fee_minor": self.base_fee_minor,
             "included_distance_m": self.included_distance_m,
             "slabs": [
-                {"up_to_m": s.up_to_m, "paise_per_km": s.paise_per_km} for s in self.slabs
+                {"up_to_m": s.up_to_m, "rate_minor": s.rate_minor} for s in self.slabs
             ],
-            "distance_cap_paise": self.distance_cap_paise,
+            "distance_cap_minor": self.distance_cap_minor,
             "waiting": None if self.waiting is None else {
                 "free_seconds": self.waiting.free_seconds,
-                "paise_per_minute": self.waiting.paise_per_minute,
-                "cap_paise": self.waiting.cap_paise,
+                "minor_per_minute": self.waiting.minor_per_minute,
+                "cap_minor": self.waiting.cap_minor,
             },
             "incentives": [
                 {
                     "incentive_id": i.incentive_id,
-                    "amount_paise": i.amount_paise,
+                    "amount_minor": i.amount_minor,
                     "min_eligible_m": i.min_eligible_m,
                 }
                 for i in self.incentives
             ],
             "rounding": self.rounding.value,
-            "rounding_unit_paise": self.rounding_unit_paise,
+            "rounding_unit_minor": self.rounding_unit_minor,
             "eligible_legs": sorted(leg.value for leg in self.eligible_legs),
             "distance_basis": self.distance_basis.value,
             "minimum_coverage": self.minimum_coverage,
@@ -222,13 +243,13 @@ class PayoutItem:
     """One line of the calculation. ``quantity`` is metres or seconds."""
 
     item: str
-    amount_paise: int
+    amount_minor: int
     quantity: int
     detail: str
 
 
 def _round(value: Fraction, policy: PayoutPolicy) -> int:
-    units = value / policy.rounding_unit_paise
+    units = value / policy.rounding_unit_minor
     whole = units.numerator // units.denominator
     rest = units - whole
     up = {
@@ -237,7 +258,7 @@ def _round(value: Fraction, policy: PayoutPolicy) -> int:
         Rounding.HALF_UP: rest >= Fraction(1, 2),
         Rounding.HALF_EVEN: rest > Fraction(1, 2) or (rest == Fraction(1, 2) and whole % 2 == 1),
     }[policy.rounding]
-    return (whole + int(up)) * policy.rounding_unit_paise
+    return (whole + int(up)) * policy.rounding_unit_minor
 
 
 def calculate_payout(
@@ -248,39 +269,44 @@ def calculate_payout(
     seconds = _whole(waiting_s, "waiting_s")
     items = [
         PayoutItem(
-            "base_fee", policy.base_fee_paise, min(metres, policy.included_distance_m),
+            "base_fee", policy.base_fee_minor, min(metres, policy.included_distance_m),
             f"covers first {policy.included_distance_m} m",
         )
     ]
     distance_total = 0
+    unit, metres_per_unit = policy.distance_unit.value, _METRES[policy.distance_unit]
+
+    def money(amount: int) -> str:
+        return format_money(amount, policy.currency)
+
     start = policy.included_distance_m
     for slab in policy.slabs:
         end = metres if slab.up_to_m is None else min(metres, slab.up_to_m)
         if end > start:
-            amount = _round(Fraction((end - start) * slab.paise_per_km, 1000), policy)
+            amount = _round((end - start) * slab.rate_minor / metres_per_unit, policy)
             distance_total += amount
             items.append(
-                PayoutItem("distance", amount, end - start, f"{slab.paise_per_km} paise/km")
+                PayoutItem("distance", amount, end - start, f"{money(slab.rate_minor)}/{unit}")
             )
             start = end
-    cap = policy.distance_cap_paise
+    cap = policy.distance_cap_minor
     if cap is not None and distance_total > cap:
-        items.append(PayoutItem("distance_cap", cap - distance_total, 0, f"capped at {cap} paise"))
+        items.append(PayoutItem("distance_cap", cap - distance_total, 0, f"capped at {money(cap)}"))
     if policy.waiting is not None:
         charge = policy.waiting
         billable = max(0, seconds - charge.free_seconds)
-        amount = _round(Fraction(billable * charge.paise_per_minute, 60), policy)
-        if charge.cap_paise is not None:
-            amount = min(amount, charge.cap_paise)
+        amount = _round(Fraction(billable * charge.minor_per_minute, 60), policy)
+        if charge.cap_minor is not None:
+            amount = min(amount, charge.cap_minor)
         if amount:
             items.append(
-                PayoutItem("waiting", amount, billable, f"{charge.paise_per_minute} paise/min")
+                PayoutItem("waiting", amount, billable, f"{money(charge.minor_per_minute)}/min")
             )
     for incentive in policy.incentives:
         if metres >= incentive.min_eligible_m:
             items.append(
                 PayoutItem(
-                    f"incentive:{incentive.incentive_id}", incentive.amount_paise, 0,
+                    f"incentive:{incentive.incentive_id}", incentive.amount_minor, 0,
                     f"eligible from {incentive.min_eligible_m} m",
                 )
             )
@@ -297,22 +323,24 @@ class PayoutStatus(Code):
 
 @dataclass(frozen=True, slots=True)
 class PayoutReconciliation:
-    """``difference_paise`` is expected minus reported; positive means less was reported.
+    """``difference_minor`` is expected minus reported; positive means less was reported.
 
-    ``expected_range_paise`` spans the distance uncertainty when an audit supplied
-    the distance. All amounts are ``None`` when indeterminate.
+    ``expected_range_minor`` spans the distance uncertainty when an audit supplied
+    the distance. All amounts are ``None`` when indeterminate. They are in the minor
+    unit of ``currency``, the policy's own; nothing is ever converted.
     """
 
     status: PayoutStatus
     policy_id: str | None
     policy_version: str | None
     eligible_distance_m: int | None
-    expected_paise: int | None
-    reported_paise: int | None
-    difference_paise: int | None
-    expected_range_paise: tuple[int, int] | None
+    expected_minor: int | None
+    reported_minor: int | None
+    difference_minor: int | None
+    expected_range_minor: tuple[int, int] | None
     items: tuple[PayoutItem, ...]
     reasons: tuple[ReasonCode, ...]
+    currency: str | None = None
 
 
 def _nearest_metre(value: float) -> int:
@@ -323,7 +351,7 @@ def reconcile_payout(
     policy: PayoutPolicy | None,
     *,
     completed_at: datetime,
-    reported_paise: int | None,
+    reported_minor: int | None,
     eligible_distance_m: int | None = None,
     audit: DistanceAudit | None = None,
     waiting_s: int | None = None,
@@ -336,8 +364,8 @@ def reconcile_payout(
     insufficient evidence gives ``indeterminate`` with reasons, never an estimate.
     """
     aware(completed_at, "completed_at")
-    if reported_paise is not None:
-        _whole(reported_paise, "reported_paise")
+    if reported_minor is not None:
+        _whole(reported_minor, "reported_minor")
     if waiting_s is not None:
         _whole(waiting_s, "waiting_s")
     if eligible_distance_m is not None and audit is not None:
@@ -360,35 +388,36 @@ def reconcile_payout(
             distance = None if value is None else _nearest_metre(value)
         else:
             reasons.append(ReasonCode.DISTANCE_MISSING)
-    if reported_paise is None:
+    if reported_minor is None:
         reasons.append(ReasonCode.REPORTED_PAYOUT_MISSING)
-    if policy is None or reasons or distance is None or reported_paise is None:
+    if policy is None or reasons or distance is None or reported_minor is None:
         return PayoutReconciliation(
             PayoutStatus.INDETERMINATE,
             None if policy is None else policy.policy_id,
             None if policy is None else policy.version,
-            distance, None, reported_paise, None, None, (), tuple(dict.fromkeys(reasons)),
+            distance, None, reported_minor, None, None, (), tuple(dict.fromkeys(reasons)),
+            None if policy is None else policy.currency,
         )
 
     def total(metres: int) -> int:
         items = calculate_payout(policy, eligible_distance_m=metres, waiting_s=waiting_s or 0)
-        return sum(item.amount_paise for item in items)
+        return sum(item.amount_minor for item in items)
 
     items = calculate_payout(policy, eligible_distance_m=distance, waiting_s=waiting_s or 0)
     expected = total(distance)
     span = None
-    status = PayoutStatus.MATCHES if expected == reported_paise else PayoutStatus.DIFFERS
+    status = PayoutStatus.MATCHES if expected == reported_minor else PayoutStatus.DIFFERS
     if audit is not None:
         # Totals never fall as distance grows, so the ends bound the range.
         low = total(_nearest_metre(max(0.0, distance - margin)))
         high = total(_nearest_metre(distance + margin))
         span = (low, high)
-        if status is PayoutStatus.DIFFERS and low <= reported_paise <= high:
+        if status is PayoutStatus.DIFFERS and low <= reported_minor <= high:
             status = PayoutStatus.WITHIN_UNCERTAINTY
             reasons.append(ReasonCode.DISTANCE_UNCERTAINTY)
     return PayoutReconciliation(
-        status, policy.policy_id, policy.version, distance, expected, reported_paise,
-        expected - reported_paise, span, items, tuple(reasons),
+        status, policy.policy_id, policy.version, distance, expected, reported_minor,
+        expected - reported_minor, span, items, tuple(reasons), policy.currency,
     )
 
 

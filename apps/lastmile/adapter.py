@@ -157,7 +157,9 @@ def dashboard(case: Case):
     address = (
         drop.address
         if i.address_id == "fixture"
-        else lm.parse_address(ADDRESSES[i.address_id], localities=args["geocoder"].localities)
+        else lm.parse_address(
+            ADDRESSES[i.address_id], country="IN", localities=args["geocoder"].localities
+        )
     )
     args["dropoff"] = selected(replace(drop, address=address, pin=pin), i.destination)
     args["pickup"] = selected(args["pickup"], i.pickup)

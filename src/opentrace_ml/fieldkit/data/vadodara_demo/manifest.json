@@ -7,6 +7,7 @@
   ],
   "consent_purposes": [],
   "contract": "fieldkit-dataset/v1",
+  "country": "IN",
   "created_at": "2026-12-30T00:00:00+00:00",
   "dataset_id": "vadodara_demo",
   "delete_by": null,
@@ -66,6 +67,7 @@
       "version": "2026-12-16.0"
     }
   ],
+  "timezone": "Asia/Kolkata",
   "version": "2026-12-16.0+d5e46a02500c",
   "visibility": "public"
 }

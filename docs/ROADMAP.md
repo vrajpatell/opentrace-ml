@@ -20,6 +20,19 @@
 See [Neural forecasting](NEURAL_FORECASTING.md). This is an experimental Python
 baseline; fixed-offset neural inference is available in Go. No pretrained weights are released.
 
+## Any country — experimental
+
+- [x] Remove country-specific assumptions from the core; see [Any place](WORLDWIDE.md).
+- [ ] Ready-made regional datasets to download, with versions and coverage.
+- [ ] Optional adapters for pretrained models, each after a review of its licence, size
+      and measured benefit. None joins the core install.
+- [ ] Multilingual address reading, tested on addresses it has not seen.
+- [ ] A benchmark that holds out whole cities and countries.
+- [ ] Train models, once enough consented and labelled deliveries exist.
+- [ ] A dashboard for any place.
+- [ ] The same datasets and answers in Go.
+- [ ] A stable release.
+
 ## Last-mile delivery — experimental
 
 - [x] Check pins against addresses in English, Hindi, Gujarati and mixed text, offline.

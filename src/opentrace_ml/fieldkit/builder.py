@@ -20,6 +20,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
+from ..geo import EARTH_RADIUS_M
 from ..hmm_matching import RoadEdge
 from ..lastmile._geometry import LatLon, bearing_at, distance_m, heading_difference, point_at, to_xy
 from ..lastmile.contracts import Access, VehicleClass, identifier
@@ -41,6 +42,7 @@ DEFAULT_ACCESS = "class_default"
 TAGGED_ACCESS = "tagged"
 _DIVIDED_CLASSES = frozenset({"trunk", "primary", "secondary", "tertiary"})
 _GATE_SNAP_M = 2.0
+_TWIN_GAP_M = 45.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -130,19 +132,33 @@ class BuiltNetwork:
     report: BuildReport
 
 
-def default_access(road_class: str) -> dict[VehicleClass, Access]:
-    """Permission of an untagged road of this class in India.
+#: Countries whose motorways are closed to every two-wheeler. Elsewhere it depends on
+#: the engine size, which a map cannot know, so the answer stays unknown.
+_NO_MOTORCYCLES_ON_MOTORWAYS = frozenset({"IN"})
+#: Countries where people may walk on a cycle track that has no sign about it.
+_CYCLEWAYS_OPEN_ON_FOOT = frozenset({"IN"})
 
-    Unclassified imports (``unknown``) and farm tracks stay unknown. Two-wheelers are
-    banned from access-controlled expressways, so a motorway is not assumed open.
+
+def default_access(
+    road_class: str, country: str | None = None
+) -> dict[VehicleClass, Access]:
+    """Permission of an untagged road of this class.
+
+    Only what holds everywhere, or is listed for ``country``, is assumed. Unclassified
+    imports (``unknown``) and farm tracks stay unknown, as do two-wheelers on motorways
+    and pedestrians on cycle tracks in a country without an entry.
     """
     foot, bike, car = VehicleClass.PEDESTRIAN, VehicleClass.MOTORCYCLE, VehicleClass.CAR
     if road_class in FOOT_ONLY_CLASSES:
         return {foot: Access.ALLOWED, bike: Access.PROHIBITED, car: Access.PROHIBITED}
     if road_class in ("path", "cycleway", "bridleway"):
-        return {foot: Access.ALLOWED, bike: Access.PROHIBITED, car: Access.PROHIBITED}
+        known = road_class == "path" or country in _CYCLEWAYS_OPEN_ON_FOOT
+        return {foot: Access.ALLOWED if known else Access.UNKNOWN, bike: Access.PROHIBITED, car: Access.PROHIBITED}
     if road_class in ("motorway", "motorway_link"):
-        return {foot: Access.PROHIBITED, bike: Access.PROHIBITED, car: Access.ALLOWED}
+        riding = (
+            Access.PROHIBITED if country in _NO_MOTORCYCLES_ON_MOTORWAYS else Access.UNKNOWN
+        )
+        return {foot: Access.PROHIBITED, bike: riding, car: Access.ALLOWED}
     if road_class in ("trunk", "trunk_link"):
         return {foot: Access.UNKNOWN, bike: Access.ALLOWED, car: Access.ALLOWED}
     if road_class in ("unknown", "track", "road"):
@@ -195,10 +211,10 @@ def _breaks(record: RoadRecord) -> list[float]:
 
 
 def _resolve(
-    record: RoadRecord, at: float, forward: bool
+    record: RoadRecord, at: float, forward: bool, country: str | None
 ) -> tuple[dict[VehicleClass, Access], str, tuple[str, ...], dict[VehicleClass, tuple]]:
     """Access per vehicle in one direction at one place, and what it rests on."""
-    access = default_access(record.road_class)
+    access = default_access(record.road_class, country)
     basis = DEFAULT_ACCESS
     unsupported: list[str] = []
     timed: dict[VehicleClass, tuple] = {}
@@ -274,8 +290,14 @@ def build_network(
     graph_version: str,
     provenance: str,
     turn_data_complete: bool = False,
+    country: str | None = None,
+    timezone: str | None = None,
 ) -> BuiltNetwork:
-    """Build the directed, restriction-aware network and report what was dropped."""
+    """Build the directed, restriction-aware network and report what was dropped.
+
+    ``country`` selects class defaults. ``timezone`` is the clock that road signs mean;
+    without it, roads with opening hours stay unknown.
+    """
     ordered = sorted(records, key=lambda r: r.record_id)
     report = BuildReport()
     placed, loose = _snap_gates(ordered, sorted(gates, key=lambda g: g.gate_id))
@@ -320,7 +342,7 @@ def build_network(
             edge_id = f"{record.record_id}#{piece}{'+' if forward else '-'}"
             coordinates = tuple(line if forward else line[::-1])
             edges.append(RoadEdge(edge_id, a if forward else b, b if forward else a, coordinates))
-            access, basis, unsupported, timed = _resolve(record, at, forward)
+            access, basis, unsupported, timed = _resolve(record, at, forward, country)
             level = _value(record.levels, at)
             width = _value(record.widths, at)
             surface = _value(record.surfaces, at)
@@ -340,7 +362,8 @@ def build_network(
                 barriers.append(
                     Barrier(
                         f"timed:{edge_id}:{vehicle.value}", (edge_id,),
-                        schedule=open_outside(list(closed)), vehicles=frozenset({vehicle}),
+                        schedule=None if timezone is None else open_outside(list(closed), timezone),
+                        vehicles=frozenset({vehicle}),
                         provenance=record.source,
                     )
                 )
@@ -380,6 +403,10 @@ def build_network(
         turn_data_complete=turn_data_complete,
     )
     report.counts["edges"] = len(edges)
+    if timezone is None and any(b.barrier_id.startswith("timed:") for b in barriers):
+        report.counts["timed_barriers_without_time_zone"] = sum(
+            b.barrier_id.startswith("timed:") for b in barriers
+        )
     report.counts["timed_barriers"] = sum(b.barrier_id.startswith("timed:") for b in barriers)
     report.counts["edges_with_unreadable_rules"] = sum(bool(r.unsupported_restrictions) for r in rules)
     return BuiltNetwork(network, tuple(sorted(kept_gates, key=lambda g: g.gate_id)), report)
@@ -486,14 +513,17 @@ def _mark_divided(
     divided: set[str] = set()
     for edge, where, bearing in one_way:
         row, column = math.floor(where[0] / size), math.floor(where[1] / size)
+        # A degree of longitude shrinks towards the poles, so look further sideways.
+        cell_m = math.radians(size) * EARTH_RADIUS_M * max(0.05, math.cos(math.radians(where[0])))
+        reach = math.ceil(_TWIN_GAP_M / cell_m)
         for r in range(row - 1, row + 2):
-            for c in range(column - 1, column + 2):
+            for c in range(column - reach, column + reach + 1):
                 for other, there, direction in middles.get((r, c), ()):
                     if (
                         other.edge_id != edge.edge_id
                         and twin[other.edge_id].road_class == twin[edge.edge_id].road_class
                         and heading_difference(bearing, direction) > 150
-                        and distance_m(where, there) <= 45
+                        and distance_m(where, there) <= _TWIN_GAP_M
                     ):
                         divided.add(edge.edge_id)
     report.counts["divided_edges"] = len(divided)

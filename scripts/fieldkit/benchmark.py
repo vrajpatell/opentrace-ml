@@ -221,7 +221,7 @@ def payouts(cases: int = 400) -> dict[str, object]:
             for f in synthetic_fixes(line, start=ev.NOW, speed_m_s=7.0)
         ]
         true_m = sum(ev.distance_m(a, b) for a, b in pairwise(line))
-        owed = sum(i.amount_paise for i in calculate_payout(policy, eligible_distance_m=round(true_m)))
+        owed = sum(i.amount_minor for i in calculate_payout(policy, eligible_distance_m=round(true_m)))
         kind = rng.choice(("correct", "underpaid_20_percent"))
         reported = owed if kind == "correct" else round(owed * 0.8)
         audit = audit_distance(
@@ -230,7 +230,7 @@ def payouts(cases: int = 400) -> dict[str, object]:
             legs=(TripLeg("delivery", ev.NOW, fixes[-1].observed_at + timedelta(seconds=1)),),
         )
         answer = reconcile_payout(
-            policy, completed_at=fixes[-1].observed_at, reported_paise=reported, audit=audit,
+            policy, completed_at=fixes[-1].observed_at, reported_minor=reported, audit=audit,
             waiting_s=0,
         )
         counts[kind][answer.status.value] += 1
@@ -298,7 +298,7 @@ def addresses(raw: Path, queries: int = 500) -> dict[str, object]:
     confident, times = [], []
     for _, text, truth, code in asked:
         errors["city_centre"].append(distance_m(truth, city))
-        errors["pin_code_centre"].append(distance_m(truth, middle.get(code, city)))
+        errors["postal_code_centre"].append(distance_m(truth, middle.get(code, city)))
         hit = by_words(text)
         errors["shared_words"].append(distance_m(truth, where[hit] if hit else city))
         started = time.perf_counter()
