@@ -103,7 +103,7 @@ def validate_pin(
     "right building, another gate" from "wrong building". ``network`` adds the
     street, road-side and reachability checks.
 
-    A locality, PIN-code or city match is too coarse to judge a doorstep, so it
+    A locality, postal-code or city match is too coarse to judge a doorstep, so it
     yields ``insufficient_evidence`` rather than a mismatch.
     """
     if not isinstance(pin, LocationObservation):
@@ -117,8 +117,8 @@ def validate_pin(
             status, tuple(dict.fromkeys(reasons)), pin, **values  # type: ignore[arg-type]
         )
 
-    if address.invalid_pin_code:
-        reasons.append(ReasonCode.PIN_CODE_INVALID)
+    if address.invalid_postal_code:
+        reasons.append(ReasonCode.POSTAL_CODE_INVALID)
     if address.conflicts:
         reasons.append(ReasonCode.ADDRESS_FIELD_CONFLICT)
     unusable = False
@@ -155,8 +155,8 @@ def validate_pin(
         return result(PinStatus.AMBIGUOUS, competing_place_ids=ids)
     if best.fuzzy:
         reasons.append(ReasonCode.FUZZY_NAME_MATCH)
-    if "pin_code" in best.conflicts:
-        reasons.append(ReasonCode.PIN_CODE_CONFLICT)
+    if "postal_code" in best.conflicts:
+        reasons.append(ReasonCode.POSTAL_CODE_CONFLICT)
 
     here = (pin.latitude, pin.longitude)
     gap = _place_distance(pin, best)
@@ -197,7 +197,7 @@ def validate_pin(
             )
     # Contradictory address text cannot support a confident answer either way.
     if status is PinStatus.CONSISTENT and (
-        address.conflicts or ReasonCode.PIN_CODE_CONFLICT in reasons
+        address.conflicts or ReasonCode.POSTAL_CODE_CONFLICT in reasons
     ):
         status = PinStatus.AMBIGUOUS
     return result(status, **place)

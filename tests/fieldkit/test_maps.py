@@ -85,7 +85,8 @@ def _network(tmp_path, ways: str = ROADS, relations: str = "", nodes: str = ""):
     path.write_bytes(_osm(ways, relations, nodes))
     layers = to_layers(read_osm(path))
     built = build_network(
-        layers.roads, gates=layers.gates, turns=layers.turns, graph_version="t", provenance="test"
+        layers.roads, gates=layers.gates, turns=layers.turns, graph_version="t", provenance="test",
+        country="IN", timezone="Asia/Kolkata",
     )
     return layers, built
 
@@ -218,13 +219,13 @@ def test_unreadable_conditions_make_a_road_unknown(tag):
 def test_condition_windows_cross_midnight():
     windows = conditional.parse_windows("Fr 22:00-02:00")
     assert windows == [(4 * 1440 + 1320, 4 * 1440 + 1560)]
-    schedule = conditional.open_outside(windows)
+    schedule = conditional.open_outside(windows, "Asia/Kolkata")
     friday_night = datetime(2027, 1, 15, 18, 0, tzinfo=timezone.utc)  # Friday 23:30
     saturday = datetime(2027, 1, 15, 21, 0, tzinfo=timezone.utc)  # Saturday 02:30
     assert not schedule.is_open(friday_night)
     assert schedule.is_open(saturday)
     with pytest.raises(ValueError):
-        conditional.open_outside(conditional.parse_windows("24/7"))
+        conditional.open_outside(conditional.parse_windows("24/7"), "UTC")
 
 
 @given(
@@ -233,7 +234,7 @@ def test_condition_windows_cross_midnight():
 )
 def test_open_outside_is_the_exact_opposite(day, start, length, minute):
     closed = [(day * 1440 + start, day * 1440 + start + length)]
-    schedule = conditional.open_outside(closed)
+    schedule = conditional.open_outside(closed, "Asia/Kolkata")
     # 2027-01-11 is a Monday; India is 330 minutes ahead of UTC.
     when = datetime.fromtimestamp(
         datetime(2027, 1, 10, 18, 30, tzinfo=timezone.utc).timestamp() + minute * 60, timezone.utc
@@ -304,7 +305,7 @@ def test_utm_round_trip_and_scale(latitude, longitude):
 def test_utm_known_point():
     # Checked against PROJ 9 (pyproj) to a tenth of a millimetre.
     assert from_wgs84(22.3, 73.18, 32643) == pytest.approx((312513.1519, 2467163.5511), abs=1e-3)
-    assert all(32642 <= r.utm_epsg <= 32644 for r in REGIONS.values())
+    assert all(32642 <= r.utm_epsg <= 32644 for r in REGIONS.values() if r.country == "IN")
     assert set(REGIONS) >= {"vadodara", "ahmedabad", "bengaluru", "mumbai", "hyderabad", "pune",
                             "delhi"}
     with pytest.raises(ValueError):

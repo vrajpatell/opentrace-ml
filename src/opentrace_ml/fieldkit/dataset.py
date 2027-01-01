@@ -22,6 +22,8 @@ from pathlib import Path
 from ..lastmile._geometry import distance_m
 from ..lastmile.contracts import Access, VehicleClass
 from ..lastmile.network import RestrictedNetwork
+from ..world import country
+from .coverage import Coverage, coverage
 from .layers import (
     Building,
     BuildingLayer,
@@ -44,6 +46,7 @@ from .manifest import (
 from .osm import MappedEntrance
 from .regions import GeoBox
 from .routing import RoutingIndex
+from .street_addresses import AddressPoint
 
 DATA_ENV = "OPENTRACE_FIELDKIT_DATA"
 LAYERS_CONTRACT = "fieldkit-layers/v1"
@@ -66,14 +69,33 @@ class Dataset:
     walls: tuple[Wall, ...] = ()
     doors: tuple[MappedEntrance, ...] = ()
     house_numbers: Mapping[str, str] = field(default_factory=dict)
+    building_names: Mapping[str, str] = field(default_factory=dict)
+    #: Further names of buildings and places: English, local languages, short forms.
+    other_names: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
+    addresses: tuple[AddressPoint, ...] = ()
 
     @property
     def dataset_id(self) -> str:
         return self.manifest.dataset_id
 
     @property
+    def country(self) -> str | None:
+        return self.manifest.country
+
+    @property
+    def drives_on_left(self) -> bool | None:
+        """Side of the road traffic keeps to; ``None`` when the country is unknown."""
+        code = self.manifest.country
+        return None if code is None else country(code).drives_on_left
+
+    @property
     def box(self) -> GeoBox:
         return GeoBox(*self.manifest.box)
+
+    @cached_property
+    def coverage(self) -> Coverage:
+        """What this map knows and lacks; see :mod:`.coverage`."""
+        return coverage(self)
 
     @cached_property
     def routing(self) -> RoutingIndex:
@@ -98,6 +120,10 @@ class Dataset:
     @cached_property
     def area(self) -> dict[str, MapArea]:
         return {a.area_id: a for a in self.areas}
+
+    @cached_property
+    def address(self) -> dict[str, AddressPoint]:
+        return {a.address_id: a for a in self.addresses}
 
     @cached_property
     def place_index(self) -> PointIndex:
@@ -204,6 +230,12 @@ def _layers(dataset: Dataset) -> dict[str, object]:
             for d in dataset.doors
         ],
         "house_numbers": dict(sorted(dataset.house_numbers.items())),
+        "building_names": dict(sorted(dataset.building_names.items())),
+        "other_names": {k: list(v) for k, v in sorted(dataset.other_names.items())},
+        "addresses": [
+            [a.key, a.area, *_ring([(a.latitude, a.longitude)])[0], a.listings]
+            for a in dataset.addresses
+        ],
     }
 
 
@@ -271,6 +303,12 @@ def _read_layers(directory: Path, manifest: DatasetManifest, layers: dict) -> Da
             for d in layers["doors"]
         ),
         house_numbers=layers["house_numbers"],
+        building_names=layers.get("building_names", {}),
+        other_names={k: tuple(v) for k, v in layers.get("other_names", {}).items()},
+        addresses=tuple(
+            AddressPoint(key, area, lat, lon, listings)
+            for key, area, lon, lat, listings in layers.get("addresses", ())
+        ),
     )
 
 
@@ -429,7 +467,7 @@ def synthetic_town() -> Dataset:
     ]
     built = build_network(
         roads, gates=gates, turns=turns, graph_version="synthetic-town/1",
-        provenance="synthetic", turn_data_complete=True,
+        provenance="synthetic", turn_data_complete=True, country="IN", timezone="Asia/Kolkata",
     )
     compounds, gates_ = find_compounds(built.network, built.gates, buildings)
     names = {"gate:sunrise-main": "Sunrise Residency", "gate:green-park": "Green Park Society"}
@@ -464,6 +502,7 @@ def synthetic_town() -> Dataset:
                    "", _TOWN_TIME, "Invented; no real place"),
         ),
         {}, limitations=("Invented layout; results say nothing about real streets",),
+        country="IN", timezone="Asia/Kolkata",
     )
     return Dataset(
         manifest, built.network, BuildingLayer.build(buildings), tuple(gates_), tuple(compounds),

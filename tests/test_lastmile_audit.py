@@ -184,7 +184,7 @@ def delivery_audit(fixes, seconds, network, legs=None):
 
 def check(result, reported):
     return reconcile_payout(
-        FICTIONAL_POLICY, completed_at=when(200), reported_paise=reported, audit=result
+        FICTIONAL_POLICY, completed_at=when(200), reported_minor=reported, audit=result
     )
 
 
@@ -284,16 +284,17 @@ def test_audit_config_is_validated():
 def policy(**changes):
     values = {
         "policy_id": "test", "version": "1", "effective_from": date(2026, 1, 1),
-        "base_fee_paise": 3000, "included_distance_m": 2000,
+        "base_fee_minor": 3000, "included_distance_m": 2000,
         "slabs": (DistanceSlab(None, 800),), "eligible_legs": frozenset({LegKind.DELIVERY}),
-        "distance_basis": DistanceBasis.CLEANED_GPS, **changes,
+        "distance_basis": DistanceBasis.CLEANED_GPS, "currency": "INR",
+        "timezone": "Asia/Kolkata", **changes,
     }
     return PayoutPolicy(**values)
 
 
 def total(card, metres, waiting=0):
     items = calculate_payout(card, eligible_distance_m=metres, waiting_s=waiting)
-    return sum(item.amount_paise for item in items)
+    return sum(item.amount_minor for item in items)
 
 
 @pytest.mark.parametrize(
@@ -307,18 +308,18 @@ def test_exact_amounts_around_the_included_distance(metres, paise):
 
 def test_the_worked_example_to_the_paisa():
     result = reconcile_payout(policy(), completed_at=DEMO_NOW, eligible_distance_m=3250,
-                              reported_paise=3600)
+                              reported_minor=3600)
     assert result.status is PayoutStatus.DIFFERS
-    assert (result.expected_paise, result.difference_paise) == (4000, 400)
-    assert [(i.item, i.amount_paise, i.quantity) for i in result.items] == [
+    assert (result.expected_minor, result.difference_minor) == (4000, 400)
+    assert [(i.item, i.amount_minor, i.quantity) for i in result.items] == [
         ("base_fee", 3000, 2000), ("distance", 1000, 1250),
     ]
 
 
 def test_slabs_caps_waiting_incentives_and_rounding():
     card = policy(
-        slabs=(DistanceSlab(5000, 800), DistanceSlab(None, 1000)), distance_cap_paise=6000,
-        waiting=WaitingCharge(300, 100, cap_paise=500), incentives=(Incentive("long", 1500, 8000),),
+        slabs=(DistanceSlab(5000, 800), DistanceSlab(None, 1000)), distance_cap_minor=6000,
+        waiting=WaitingCharge(300, 100, cap_minor=500), incentives=(Incentive("long", 1500, 8000),),
     )
     # 3 km at 8 + 2 km at 10 = 4400 paise.
     assert total(card, 7000) == 3000 + 4400
@@ -330,7 +331,7 @@ def test_slabs_caps_waiting_incentives_and_rounding():
     # 2,125 m adds exactly 100 paise at ₹8/km; to a whole rupee that is unchanged.
     for mode, expected in ((Rounding.DOWN, 0), (Rounding.UP, 100), (Rounding.HALF_UP, 100),
                            (Rounding.HALF_EVEN, 0)):
-        rupee = policy(slabs=(DistanceSlab(None, 500),), rounding=mode, rounding_unit_paise=100)
+        rupee = policy(slabs=(DistanceSlab(None, 500),), rounding=mode, rounding_unit_minor=100)
         assert total(rupee, 2100) == 3000 + expected, mode  # 50 paise, exactly half
 
 
@@ -341,7 +342,7 @@ def test_slabs_caps_waiting_incentives_and_rounding():
     st.sampled_from([1, 5, 50, 100]),
 )
 def test_payout_is_exact_monotone_and_itemized(a, b, included, limit, r1, r2, mode, unit):
-    card = policy(included_distance_m=included, rounding=mode, rounding_unit_paise=unit,
+    card = policy(included_distance_m=included, rounding=mode, rounding_unit_minor=unit,
                   slabs=(DistanceSlab(limit, r1), DistanceSlab(None, r2)))
     low, high = sorted((a, b))
     assert total(card, low) <= total(card, high)
@@ -355,7 +356,7 @@ def test_payout_is_exact_monotone_and_itemized(a, b, included, limit, r1, r2, mo
 
 def reconcile(card, **options):
     options.setdefault("completed_at", DEMO_NOW)
-    options.setdefault("reported_paise", 3000)
+    options.setdefault("reported_minor", 3000)
     return reconcile_payout(card, **options)
 
 
@@ -363,7 +364,7 @@ def test_missing_evidence_is_indeterminate_with_a_reason():
     cases = [
         (reconcile(None, eligible_distance_m=100), ReasonCode.POLICY_MISSING),
         (reconcile(policy()), ReasonCode.DISTANCE_MISSING),
-        (reconcile(policy(), eligible_distance_m=1, reported_paise=None),
+        (reconcile(policy(), eligible_distance_m=1, reported_minor=None),
          ReasonCode.REPORTED_PAYOUT_MISSING),
         (reconcile(policy(waiting=WaitingCharge(0, 1)), eligible_distance_m=1),
          ReasonCode.WAITING_TIME_MISSING),
@@ -373,7 +374,7 @@ def test_missing_evidence_is_indeterminate_with_a_reason():
     for result, reason in cases:
         assert result.status is PayoutStatus.INDETERMINATE
         assert result.reasons == (reason,)
-        assert result.expected_paise is None and result.difference_paise is None
+        assert result.expected_minor is None and result.difference_minor is None
 
 
 def test_effective_dates_use_the_policy_time_zone():
@@ -389,18 +390,18 @@ def test_audited_distance_needs_coverage_and_carries_uncertainty():
     legs = [TripLeg(LegKind.DELIVERY, when(0), when(500))]
     card = policy(included_distance_m=1000)
     complete = audit(ride(0, 500), 500, legs=legs)
-    result = reconcile(card, audit=complete, reported_paise=4598)
+    result = reconcile(card, audit=complete, reported_minor=4598)
     assert result.eligible_distance_m == pytest.approx(3000, abs=10)
-    low, high = result.expected_range_paise
-    assert low < result.expected_paise < high
+    low, high = result.expected_range_minor
+    assert low < result.expected_minor < high
     assert result.status is PayoutStatus.WITHIN_UNCERTAINTY
-    assert reconcile(card, audit=complete, reported_paise=3000).status is PayoutStatus.DIFFERS
+    assert reconcile(card, audit=complete, reported_minor=3000).status is PayoutStatus.DIFFERS
 
     broken = audit([*ride(0, 200), *ride(260, 500)], 500, legs=legs)
-    result = reconcile(card, audit=broken, reported_paise=4595)
+    result = reconcile(card, audit=broken, reported_minor=4595)
     assert result.status is PayoutStatus.INDETERMINATE
     assert result.reasons == (ReasonCode.COVERAGE_INSUFFICIENT,)
-    assert result.expected_paise is None
+    assert result.expected_minor is None
 
     unlabelled = reconcile(card, audit=audit(ride(0, 500), 500))
     assert ReasonCode.LEG_UNCLASSIFIED in unlabelled.reasons
@@ -410,11 +411,16 @@ def test_audited_distance_needs_coverage_and_carries_uncertainty():
     assert reconcile(shown, audit=audit(ride(0, 500), 500, displayed_m=1000.0)).status == "matches"
 
 
-def test_policies_reject_floats_foreign_currency_and_unknown_versions():
+def test_policies_reject_floats_unknown_currency_and_versions():
     with pytest.raises(TypeError):
-        policy(base_fee_paise=30.0)
-    with pytest.raises(ValueError, match="INR"):
-        policy(currency="USD")
+        policy(base_fee_minor=30.0)
+    for wrong in ("ABC", "usd", "XAU", ""):
+        with pytest.raises(ValueError, match="ISO 4217"):
+            policy(currency=wrong)
+    incomplete = policy().to_dict()
+    for name in ("currency", "timezone"):
+        with pytest.raises(ValueError, match="Malformed"):
+            PayoutPolicy.from_dict({k: v for k, v in incomplete.items() if k != name})
     with pytest.raises(ValueError, match="open-ended"):
         policy(slabs=(DistanceSlab(1000, 1),))
     with pytest.raises(ValueError, match="contract"):

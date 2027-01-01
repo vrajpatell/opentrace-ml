@@ -3,5 +3,7 @@ Copyright 2026 Vraj Patel
 
 This product provides optional adapters for external datasets and map data.
 Those external resources are not included and retain their original licences.
+Country facts are derived from Unicode CLDR, Copyright © 2004-2025 Unicode, Inc.,
+under the Unicode License v3 in src/opentrace_ml/world/UNICODE-LICENSE.txt.
 See DATA_LICENSES.md for attribution details.
 

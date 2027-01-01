@@ -28,8 +28,8 @@
    "resolved_id": "compound:gate:sunrise-main",
    "locality": null,
    "landmark_id": "place:temple",
-   "pin_code": null,
-   "pin_code_invalid": false,
+   "postal_code": null,
+   "postal_code_invalid": false,
    "conflicts": [],
    "candidates": [
     {
@@ -190,7 +190,7 @@
   ]
  },
  "warnings": [
-  "The probability is tuned on simulated pins, not field data"
+  "The probability is tuned on simulated pins in Vadodara, India, not on field data"
  ],
  "provenance": {
   "dataset_id": "synthetic_town",

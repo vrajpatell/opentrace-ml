@@ -101,7 +101,7 @@ def test_payouts(case):
         policy, eligible_distance_m=case["eligible_distance_m"], waiting_s=case["waiting_s"]
     )
     assert [
-        {"item": i.item, "amount_paise": i.amount_paise, "quantity": i.quantity} for i in items
+        {"item": i.item, "amount_minor": i.amount_minor, "quantity": i.quantity} for i in items
     ] == case["expected_items"]
 
 
@@ -111,8 +111,8 @@ def test_reconciliations(case):
     trip = {**case["trip"], "completed_at": timestamp(case["trip"]["completed_at"], "completed_at")}
     result = reconcile_payout(policy, **trip)
     assert {
-        "status": result.status, "expected_paise": result.expected_paise,
-        "difference_paise": result.difference_paise, "reasons": list(result.reasons),
+        "status": result.status, "expected_minor": result.expected_minor,
+        "difference_minor": result.difference_minor, "reasons": list(result.reasons),
     } == case["expected"]
 
 

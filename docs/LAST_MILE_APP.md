@@ -102,7 +102,7 @@ curl -fsS http://127.0.0.1:7860/api/case -H 'Content-Type: application/json' -d 
 }'
 ```
 
-The six operations are `validate_pin`, `rank_entrances`, `plan_route`, `process_trace`, `audit_trip` and `benchmark`. On the default map, benchmark uses `last_mile_synthetic` and the others use `neelkamal-fixture/1`. The app accepts WGS84 [longitude, latitude] within the demo area, metres, seconds, aware timestamps and integer paise. The public request model rejects extra fields, raw traces and free-form addresses. Address input matches the local example list before sending an ID. Unknown strings stay local and trigger confirmation. Options are reserved and currently empty.
+The six operations are `validate_pin`, `rank_entrances`, `plan_route`, `process_trace`, `audit_trip` and `benchmark`. On the default map, benchmark uses `last_mile_synthetic` and the others use `neelkamal-fixture/1`. The app accepts WGS84 [longitude, latitude] within the demo area, metres, seconds, aware timestamps and integer minor units (the demo's invented rate card is in rupees, so paise). The public request model rejects extra fields, raw traces and free-form addresses. Address input matches the local example list before sending an ID. Unknown strings stay local and trigger confirmation. Options are reserved and currently empty.
 
 ### Show the real map
 

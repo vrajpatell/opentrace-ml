@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol, runtime_checkable
 
-from .address import AddressParts, LandmarkRelation, name_key, name_similarity
+from .address import AddressParts, LandmarkRelation, name_key, name_similarity, postal_key
 from .contracts import (
     Code,
     ReasonCode,
@@ -39,7 +39,7 @@ class ResolutionLevel(Code):
     LANDMARK = "landmark"
     STREET = "street"
     LOCALITY = "locality"
-    PIN_CODE = "pin_code"
+    POSTAL_CODE = "postal_code"
     CITY = "city"
 
 
@@ -58,7 +58,7 @@ class GeocodeQuery:
     locality: str | None = None
     city: str | None = None
     state: str | None = None
-    pin_code: str | None = None
+    postal_code: str | None = None
     landmarks: tuple[tuple[LandmarkRelation, str], ...] = ()
 
     def __repr__(self) -> str:
@@ -73,7 +73,7 @@ class GeocodeQuery:
             address.locality,
             address.city,
             address.state,
-            address.pin_code,
+            address.postal_code,
             tuple((item.relation, item.text) for item in address.landmarks),
         )
 
@@ -96,7 +96,7 @@ class GeocodeCandidate:
     source: str
     observed_at: datetime
     footprint: tuple[tuple[float, float], ...] | None = None
-    pin_code: str | None = None
+    postal_code: str | None = None
     street: str | None = None
     conflicts: tuple[str, ...] = ()
     fuzzy: bool = False
@@ -149,7 +149,7 @@ class PlaceRecord:
     street: str | None = None
     locality: str | None = None
     city: str | None = None
-    pin_code: str | None = None
+    postal_code: str | None = None
 
     def __repr__(self) -> str:
         return f"PlaceRecord(level={ResolutionLevel(self.level)}, place=redacted)"
@@ -159,7 +159,7 @@ class LocalGazetteer:
     """Offline geocoder over a small in-memory list of places.
 
     A named society or landmark is matched on its name. Street, locality, city and
-    PIN code then raise or lower the score, and disagreements are reported in
+    postal code then raise or lower the score, and disagreements are reported in
     ``conflicts`` instead of being hidden.
     """
 
@@ -205,7 +205,7 @@ class LocalGazetteer:
         for name, level in (
             ("street", ResolutionLevel.STREET),
             ("locality", ResolutionLevel.LOCALITY),
-            ("pin_code", ResolutionLevel.PIN_CODE),
+            ("postal_code", ResolutionLevel.POSTAL_CODE),
             ("city", ResolutionLevel.CITY),
         ):
             value = getattr(query, name)
@@ -234,11 +234,14 @@ class LocalGazetteer:
     ) -> GeocodeCandidate:
         matched = [field]
         conflicts: list[str] = []
-        for name in ("street", "locality", "city", "pin_code"):
+        for name in ("street", "locality", "city", "postal_code"):
             asked, known = getattr(query, name), getattr(record, name)
             if name == field or not asked or not known:
                 continue
-            same = asked == known if name == "pin_code" else name_similarity(asked, known) >= 0.86
+            same = (
+                postal_key(asked) == postal_key(known) if name == "postal_code"
+                else name_similarity(asked, known) >= 0.86
+            )
             (matched if same else conflicts).append(name)
         score = similarity * (0.7 + 0.1 * min(3, len(matched) - 1)) - 0.15 * len(conflicts)
         return GeocodeCandidate(
@@ -252,7 +255,7 @@ class LocalGazetteer:
             record.source,
             record.observed_at,
             record.footprint,
-            record.pin_code,
+            record.postal_code,
             record.street,
             tuple(conflicts),
             similarity < 1.0,

@@ -378,7 +378,7 @@ function Pin({
           {d.address && (
             <p>
               Address read as{" "}
-              {[d.address.locality, d.address.pin_code]
+              {[d.address.locality, d.address.postal_code]
                 .filter(Boolean)
                 .join(", ") || "no known place"}
               .

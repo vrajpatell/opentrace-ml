@@ -163,7 +163,7 @@ def analyze(fixes, card, *, network=None, profile=lm.SCOOTER, planned=None, offl
         card = replace_basis(card)
     policy = payout_policy(card, start.date())
     payout = lm.reconcile_payout(
-        policy, completed_at=end, reported_paise=card.reported, audit=audit, waiting_s=card.wait_s
+        policy, completed_at=end, reported_minor=card.reported, audit=audit, waiting_s=card.wait_s
     )
     frames, raw = playback(fixes, network, profile, offline)
     return {
@@ -176,8 +176,8 @@ def analyze(fixes, card, *, network=None, profile=lm.SCOOTER, planned=None, offl
     }
 
 
-def payout_policy(card, effective_from):
-    """The fictional rate card as a library policy."""
+def payout_policy(card, effective_from, currency="INR", timezone="Asia/Kolkata"):
+    """The fictional rate card as a library policy. Both demo maps are in India."""
     return lm.PayoutPolicy(
         "illustrative",
         "1",
@@ -187,6 +187,8 @@ def payout_policy(card, effective_from):
         (lm.DistanceSlab(card.threshold_m, card.first), lm.DistanceSlab(None, card.next)),
         frozenset({lm.LegKind.DELIVERY}),
         lm.DistanceBasis(card.basis),
+        currency,
+        timezone,
         waiting=lm.WaitingCharge(0, card.wait_rate),
         incentives=(lm.Incentive("bonus", card.incentive),),
     )

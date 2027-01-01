@@ -120,7 +120,7 @@ def _changed(name: str, **inputs) -> dict:
         ("plan_route.banned_turn", {"depart_at": "2027-01-15T14:00:00"}),
         ("plan_route.banned_turn", {"depart_at": "2020-01-15T14:00:00Z"}),
         ("rank_entrances.gate_closed", {"closures": [{"target_id": "nowhere", "is_open": True}]}),
-        ("audit_trip.underpaid", {"reported_paise": 19.5}),
+        ("audit_trip.underpaid", {"reported_minor": 19.5}),
         ("audit_trip.underpaid", {"payout_policy": {"contract": "lastmile/v1"}}),
         ("process_trace.with_gap", {"consent": {"granted": False,
                                                 "purposes": ["trace_processing"]}}),
@@ -159,7 +159,7 @@ def test_unknown_stays_null_not_zero():
     assert response["data"]["learned_door"] is None
     audit = run_case(load("audit_trip.no_rate_card.request.json"))["data"]
     assert audit["audit"]["displayed_m"] is None
-    assert audit["payout"]["expected_paise"] is None
+    assert audit["payout"]["expected_minor"] is None
 
 
 JSON = st.recursive(

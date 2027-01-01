@@ -136,6 +136,8 @@
           "type": "array",
           "items": {
             "enum": [
+              "position_from_listing",
+              "positions_disagree",
               "inside_destination",
               "inside_other_building",
               "in_other_compound",

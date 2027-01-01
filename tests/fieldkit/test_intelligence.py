@@ -183,7 +183,7 @@ def test_street_sides_accepts_every_place_in_the_demo():
 def test_every_spelling_of_a_locality_is_found():
     for name, variants in LOCALITY_ALIASES.items():
         for spelling in (name, *variants):
-            assert find_locality(f"12, some lane, {spelling}, Vadodara") == name
+            assert find_locality(f"12, some lane, {spelling}, Vadodara", LOCALITY_ALIASES) == name
 
 
 @pytest.mark.parametrize(
@@ -205,7 +205,7 @@ def test_house_numbers():
 def test_address_functions_accept_any_text(text):
     sound_key(text)
     house_number_key(text)
-    find_locality(text)
+    find_locality(text, LOCALITY_ALIASES)
 
 
 def test_address_book_resolves_clear_names_and_leaves_ties(town):

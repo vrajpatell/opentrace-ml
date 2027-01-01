@@ -399,7 +399,7 @@
   ],
   "trip_start": "2027-01-15T12:40:00+05:30",
   "trip_end": "2027-01-15T12:44:00+05:30",
-  "reported_paise": 1900,
+  "reported_minor": 1900,
   "consent": {
    "granted": true,
    "purposes": [

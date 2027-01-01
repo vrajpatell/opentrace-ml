@@ -58,6 +58,8 @@ from opentrace_ml.lastmile.synthetic import (
     build_scenario,
 )
 
+INDIA = "Asia/Kolkata"
+
 PICKUP = ("mill-2-fwd", "tamarind-1")
 DELIVERY = (
     "tamarind-1", "kite-galli-east-fwd", "kite-galli-west-fwd", "sb-3", "sb-4",
@@ -258,11 +260,11 @@ def test_demo_runs_offline_and_reports_each_question(monkeypatch):
     assert gap["distance"]["matched_m"] == pytest.approx(826 - 200, abs=20)
     assert gap["distance"]["cleaned_m"] < 826 - 180
     assert gap["payout"]["status"] == "indeterminate"
-    assert gap["payout"]["expected_paise"] is None
+    assert gap["payout"]["expected_minor"] is None
     assert gap["payout"]["reasons"] == ["coverage_insufficient"]
 
     agreed = report["payout_example_with_agreed_distance"]
-    assert (agreed["expected_paise"], agreed["difference_paise"]) == (4000, 400)
+    assert (agreed["expected_minor"], agreed["difference_minor"]) == (4000, 400)
 
 
 @pytest.mark.parametrize("name", SCENARIOS)
@@ -327,7 +329,7 @@ def detour_plan(*, potholes=True, gate="24:00", lift="24:00", counter="24:00"):
     Anything that shuts at 13:00 is therefore open for the first and shut for the second.
     """
     def daily(end):
-        return WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", end),))
+        return WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", end),), INDIA)
 
     now = DEMO_NOW - timedelta(seconds=220)
     ride_rule = {"motorcycle": "allowed"}
@@ -362,7 +364,7 @@ def detour_plan(*, potholes=True, gate="24:00", lift="24:00", counter="24:00"):
     return plan_last_mile(
         network, rider=replace(pin, latitude=START[0], longitude=START[1]), pickup=StopRequest(pin, (shop,), "shop"),
         dropoff=StopRequest(replace(pin, latitude=GATE[0], longitude=GATE[1]), (gate,), "home",
-                            parse_address("Tower A")),
+                            parse_address("Tower A", country="IN")),
         now=now, directory=directory, handling_s=0.0,
         hazards=middle if potholes else (),
     )

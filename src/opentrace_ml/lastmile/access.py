@@ -91,7 +91,7 @@ class WeeklySchedule:
     """Recurring opening hours in a named time zone; closed outside every window."""
 
     windows: tuple[OpenWindow, ...]
-    timezone: str = "Asia/Kolkata"
+    timezone: str
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "windows", tuple(self.windows))

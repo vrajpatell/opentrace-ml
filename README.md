@@ -6,8 +6,8 @@
 [![Go](https://img.shields.io/badge/go-1.26%2B-00ADD8.svg)](go/go.mod)
 [![GitHub Discussions](https://img.shields.io/badge/discussions-join-8250df)](https://github.com/vrajpatell/opentrace-ml/discussions)
 
-OpenTrace ML is an alpha Python and Go project for building road-intelligence
-applications from computer-vision detections, incremental traffic forecasts, and
+OpenTrace ML is an alpha Python and Go library for geospatial intelligence anywhere
+in the world: free, offline and CPU-first. It builds road-intelligence applications from computer-vision detections, incremental traffic forecasts, and
 privacy-aware map signals.
 
 The project provides small, model-independent building blocks rather than a
@@ -30,6 +30,7 @@ the stack.
 | Routing | Score route reliability from damage, congestion, map uncertainty, and distance with configurable or fitted weights |
 | Last-mile delivery (experimental) | Choose a reachable pickup counter and gate, route only where riding is permitted, track through signal loss, and compare payouts with a rate card you supply. Offline; tested on synthetic data only. [Guide](docs/LAST_MILE.md) |
 | Real maps for last-mile delivery (experimental) | Prepare a city from open map data, check customer pins against buildings, route on real streets, and call it all through one JSON function. Maps are real; deliveries in the tests are simulated. [Guide](docs/FIELDKIT.md) |
+| Any country (experimental) | `OpenTrace().validate_pin(...)` checks a pin against its address wherever you have prepared an open map. Postal codes, currencies, driving side and time zones follow the country, and every answer lists what the map lacks. Tried on maps of New York, London, Tokyo, Dubai, Nairobi, São Paulo and Sydney; accuracy in the field is unmeasured. [Guide](docs/WORLDWIDE.md) |
 | Command line | `opentrace-ml` tools to split RDD2022, run RTMDet checkpoints, score detections, and run the last-mile demo |
 | Go execution core | Run trace, geospatial, routing, map-matching, GPX, GeoJSON, and metric operations without Python or CGo |
 

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+Any country (see `docs/WORLDWIDE.md`):
+
+- **Breaking for users of `main`; no release contained these names.** In `lastmile`,
+  `fieldkit` and the Go package, `*_paise` is now `*_minor`, `paise_per_km` is
+  `rate_minor` with a `distance_unit`, and `pin_code` is `postal_code`. `PayoutPolicy`
+  needs a `currency` and a `timezone`, `WeeklySchedule` a `timezone`, and
+  `approach_points` and `entrances_from_arrivals` need `drives_on_left`. Rate-card JSON
+  with the old names is rejected.
+- `opentrace_ml.world`: postal formats, currencies, time zones, driving side and road
+  units for 247 countries and territories.
+- `OpenTrace`: pin checks over installed maps, with coverage and limitations.
+- Rate cards in any ISO 4217 currency, per kilometre or mile, in Python and Go.
+- `parse_address(text, country=...)`; a country is never assumed.
+- Datasets record their country and time zone. `prepare.py` takes any box, and 16 more
+  city presets.
+- Street addresses on which two or more business listings agree, and building names in
+  English, local languages and short forms.
+- `docs/MODEL_REVIEW.md`: five pretrained models and three datasets reviewed, none added.
+- A distant pin is no longer called wrong when the place is known only from a listing, or
+  when map sources disagree about it.
+- Motorcycles on motorways and walking on cycle tracks are unknown outside India, not
+  assumed. Fix divided roads that were missed away from the tropics.
+
 Correctness fixes after PR #29:
 
 - Reject unsupported privacy noise parameters before processing trips.

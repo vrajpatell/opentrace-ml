@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/vrajpatell/opentrace-ml/spec/fieldkit/v1/audit_trip.schema.json",
   "title": "OpenTrace ML fieldkit contract 1.0: audit_trip",
-  "description": "Audit the distance of one trip and compare a payout with a supplied rate card. Needs consent for distance_audit. Money is whole paise.",
+  "description": "Audit the distance of one trip and compare a payout with a supplied rate card. Needs consent for distance_audit. Money is whole minor units of the rate card's currency.",
   "$defs": {
     "request": {
       "allOf": [
@@ -100,7 +100,7 @@
                     }
                   ]
                 },
-                "reported_paise": {
+                "reported_minor": {
                   "anyOf": [
                     {
                       "type": "integer",
@@ -269,16 +269,24 @@
               "type": "object",
               "required": [
                 "status",
-                "expected_paise",
-                "reported_paise",
-                "difference_paise"
+                "expected_minor",
+                "reported_minor",
+                "difference_minor",
+                "currency"
               ],
               "properties": {
+                "currency": {
+                  "description": "ISO 4217 code of the rate card; null without one.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "status": {
                   "type": "string",
                   "minLength": 1
                 },
-                "expected_paise": {
+                "expected_minor": {
                   "anyOf": [
                     {
                       "type": "integer"
@@ -288,7 +296,7 @@
                     }
                   ]
                 },
-                "reported_paise": {
+                "reported_minor": {
                   "anyOf": [
                     {
                       "type": "integer"
@@ -298,7 +306,7 @@
                     }
                   ]
                 },
-                "difference_paise": {
+                "difference_minor": {
                   "anyOf": [
                     {
                       "type": "integer"

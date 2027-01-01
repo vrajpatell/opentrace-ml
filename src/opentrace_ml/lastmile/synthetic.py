@@ -144,7 +144,7 @@ def build_network(*, u_turn_open: bool = True) -> RestrictedNetwork:
         rules.append(
             EdgeRules(edge_id, access, provenance=PROVENANCE, **extra)  # type: ignore[arg-type]
         )
-    daytime = WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", "23:00"),))
+    daytime = WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", "23:00"),), "Asia/Kolkata")
     return RestrictedNetwork(
         edges,
         rules,
@@ -190,16 +190,16 @@ def build_gazetteer() -> LocalGazetteer:
         [
             place("neelkamal-east", "Neelkamal Residency", ResolutionLevel.SOCIETY, -110, 320,
                   110, aliases=names, footprint=_box(-200, 250, -20, 400), street="Banyan Road",
-                  locality="Kite Nagar", city="Vadodara", pin_code="390099"),
+                  locality="Kite Nagar", city="Vadodara", postal_code="390099"),
             place("neelkamal-south", "Neelkamal Residency", ResolutionLevel.SOCIETY, 900, -2600,
                   90, aliases=names, footprint=_box(820, -2680, 980, -2520), street="Harbour Road",
-                  locality="Lotus Nagar", city="Vadodara", pin_code="390098"),
+                  locality="Lotus Nagar", city="Vadodara", postal_code="390098"),
             place("hanuman-temple", "Hanuman Temple", ResolutionLevel.LANDMARK, 40, 420, 20,
                   aliases=("Hanuman Mandir", "हनुमान मंदिर", "હનુમાન મંદિર"), city="Vadodara"),
             place("kite-nagar", "Kite Nagar", ResolutionLevel.LOCALITY, 0, 300, 900,
-                  aliases=("काइट नगर", "કાઇટ નગર"), city="Vadodara", pin_code="390099"),
+                  aliases=("काइट नगर", "કાઇટ નગર"), city="Vadodara", postal_code="390099"),
             place("lotus-nagar", "Lotus Nagar", ResolutionLevel.LOCALITY, 900, -2600, 900,
-                  city="Vadodara", pin_code="390098"),
+                  city="Vadodara", postal_code="390098"),
         ],
         attribution=PROVENANCE,
     )
@@ -277,7 +277,7 @@ def gate_report(
 
 
 ADDRESS = "Flat B-402, Tower B, Neelkamal Residency, Opp. Hanuman Mandir, Kite Nagar, Vadodara 390099"
-#: Locality of one society, PIN code of the other with the same name.
+#: Locality of one society, postal code of the other with the same name.
 CONFLICTING_ADDRESS = "Flat B-402, Neelkamal Residency, Kite Nagar, Vadodara 390098"
 
 
@@ -334,7 +334,7 @@ def build_scenario(name: str = "base") -> Scenario:
             "pickup": StopRequest(merchant_pin, build_pickup_entrances(), MERCHANT),
             "dropoff": StopRequest(
                 customer_pin, build_gates(), address=parse_address(
-                    text, localities=gazetteer.localities
+                    text, country="IN", localities=gazetteer.localities
                 )
             ),
             "now": now,

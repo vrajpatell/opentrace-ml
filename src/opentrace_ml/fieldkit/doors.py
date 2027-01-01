@@ -20,6 +20,7 @@ from ..lastmile.entrances import Entrance, EntranceSource
 from ..lastmile.router import EdgePoint
 from .arrivals import DoorEstimate
 from .dataset import Dataset
+from .layers import MapPlace
 
 BOTH = frozenset({Purpose.PICKUP, Purpose.DELIVERY})
 
@@ -47,11 +48,12 @@ class Destination:
 
 
 def find_destination(dataset: Dataset, destination_id: str) -> Destination | None:
-    """Look up a building, compound, area or place by its dataset ID."""
+    """Look up a building, compound, area, place or address by its dataset ID."""
     if destination_id in dataset.buildings:
         building = dataset.buildings.get(destination_id)
         return Destination(
             destination_id, DestinationLevel.BUILDING, (building.ring,), building.centre,
+            name=dataset.building_names.get(destination_id),
             compound_id=dataset.compound_of.get(destination_id),
         )
     if destination_id in dataset.compound:
@@ -73,25 +75,27 @@ def find_destination(dataset: Dataset, destination_id: str) -> Destination | Non
             destination_id, DestinationLevel.AREA, (area.ring,), centre, area.name,
             next((c.compound_id for c in dataset.compounds if c.name and c.name == area.name), None),
         )
-    if destination_id in dataset.place:
-        place = dataset.place[destination_id]
-        here = (place.latitude, place.longitude)
+    found_place = dataset.place.get(destination_id) or dataset.address.get(destination_id)
+    if found_place is not None:
+        here = (found_place.latitude, found_place.longitude)
+        name = found_place.name if isinstance(found_place, MapPlace) else None
         near = dataset.buildings.within(*here, 12.0)
         rings = (near[0][0].ring,) if near else ()
         compound_id = dataset.compound_of.get(near[0][0].building_id) if near else None
         return Destination(
-            destination_id, DestinationLevel.PLACE, rings, here, place.name, compound_id
+            destination_id, DestinationLevel.PLACE, rings, here, name, compound_id
         )
     return None
 
 
 def serving_points(
     dataset: Dataset, position: LatLon, profile: VehicleProfile, *, radius_m: float = 30.0,
-    drives_on_left: bool = True, limit: int | None = None,
+    limit: int | None = None,
 ) -> tuple[EdgePoint, ...]:
     """Kerbside places on usable ground-level roads; the fast form of ``approach_points``.
 
-    A divided road counts only from the carriageway on the point's own side.
+    A divided road counts only from the carriageway on the point's own side. When the
+    dataset names no country that side is unknown, so divided roads are left out.
     """
     network, routing = dataset.network, dataset.routing
     tables = routing.tables(profile)
@@ -102,7 +106,8 @@ def serving_points(
             continue
         if (
             rule.divided and profile.vehicle_class is not VehicleClass.PEDESTRIAN
-            and is_left_of(network.edges[hit.edge_id], hit.offset_m, position) is not drives_on_left
+            and is_left_of(network.edges[hit.edge_id], hit.offset_m, position)
+            is not dataset.drives_on_left
         ):
             continue
         found.append(EdgePoint(hit.edge_id, hit.offset_m))

@@ -45,6 +45,8 @@ from opentrace_ml.lastmile.router import approach_points
 from opentrace_ml.lastmile.simulation import simulate_grid
 from opentrace_ml.lastmile.synthetic import DEMO_NOW, IST, at, build_network, gate_report
 
+INDIA = "Asia/Kolkata"
+
 YES, NO, UNKNOWN = Access.ALLOWED, Access.PROHIBITED, Access.UNKNOWN
 M = VehicleClass.MOTORCYCLE
 OPEN = {M: YES, VehicleClass.CAR: YES, VehicleClass.PEDESTRIAN: YES}
@@ -65,7 +67,7 @@ def report(number, is_open, minutes_ago, *, source=ReportSource.SOCIETY, who=Non
 
 
 def test_schedule_handles_midnight_weekdays_and_time_zones():
-    night = WeeklySchedule((OpenWindow(frozenset({0}), "22:00", "02:00"),))
+    night = WeeklySchedule((OpenWindow(frozenset({0}), "22:00", "02:00"),), INDIA)
     monday = datetime(2026, 3, 2, 0, 0, tzinfo=IST)
     assert not night.is_open(monday + timedelta(hours=1))  # belongs to Sunday night
     assert night.is_open(monday + timedelta(hours=22))
@@ -75,7 +77,7 @@ def test_schedule_handles_midnight_weekdays_and_time_zones():
     assert night.is_open(datetime(2026, 3, 2, 16, 30, tzinfo=timezone.utc))
     with pytest.raises(ValueError, match="timezone-aware"):
         night.is_open(datetime(2026, 3, 2, 22, 0))
-    all_day = WeeklySchedule((OpenWindow(frozenset(range(7)), "00:00", "24:00"),))
+    all_day = WeeklySchedule((OpenWindow(frozenset(range(7)), "00:00", "24:00"),), INDIA)
     assert all(all_day.is_open(monday + timedelta(hours=h)) for h in range(48))
 
 
@@ -86,7 +88,7 @@ def test_malformed_clock_times_are_rejected(bad):
 
 
 def test_report_precedence():
-    schedule = WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", "23:00"),))
+    schedule = WeeklySchedule((OpenWindow(frozenset(range(7)), "06:00", "23:00"),), INDIA)
     assert decide(schedule=schedule).access is YES
     assert decide([report(1, False, 10)], schedule=schedule).access is NO
     # Newest trusted report wins once the older one is outside the conflict window.
@@ -104,7 +106,7 @@ def test_rider_reports_need_corroboration_and_never_open_a_closed_gate():
     assert decide(repeated, standing=YES).access is UNKNOWN
     assert decide([report(1, False, 5, **rider), report(2, False, 4, **rider)],
                   standing=YES).access is NO
-    closed = WeeklySchedule((OpenWindow(frozenset(range(7)), "18:00", "20:00"),))
+    closed = WeeklySchedule((OpenWindow(frozenset(range(7)), "18:00", "20:00"),), INDIA)
     claims = [report(n, True, n, **rider) for n in range(1, 9)]
     assert decide(claims, schedule=closed).access is NO
     assert decide(claims).access is UNKNOWN
@@ -520,7 +522,7 @@ def test_origin_respects_heading_and_reports_ambiguous_carriageways():
 
 def test_a_stop_across_the_divider_is_not_an_approach():
     network = build_network()
-    east_gate = approach_points(network, *at(-16, 280), SCOOTER)
+    east_gate = approach_points(network, *at(-16, 280), SCOOTER, drives_on_left=True)
     assert {p.edge_id for p in east_gate} == {"nb-2", "nb-3", "nb-4"}
 
 

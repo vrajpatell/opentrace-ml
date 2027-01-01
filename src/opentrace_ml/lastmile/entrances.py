@@ -603,6 +603,7 @@ def entrances_from_arrivals(
     *,
     consent: ProcessingConsent,
     now: datetime,
+    drives_on_left: bool,
     profile: VehicleProfile = SCOOTER,
     radius_m: float = 15.0,
     min_trips: int = 3,
@@ -636,7 +637,9 @@ def entrances_from_arrivals(
     for (destination, purpose, trip), pings in sorted(trips.items()):
         latitude = statistics.median(p.latitude for p in pings)
         longitude = statistics.median(p.longitude for p in pings)
-        approaches = approach_points(network, latitude, longitude, profile)
+        approaches = approach_points(
+            network, latitude, longitude, profile, drives_on_left=drives_on_left
+        )
         if not approaches:
             continue
         ways = sorted({network.way_id(a.edge_id) for a in approaches})
@@ -672,7 +675,10 @@ def entrances_from_arrivals(
                 cluster.latitude,
                 cluster.longitude,
                 frozenset({purpose}),
-                approach_points(network, cluster.latitude, cluster.longitude, profile),
+                approach_points(
+                    network, cluster.latitude, cluster.longitude, profile,
+                    drives_on_left=drives_on_left,
+                ),
                 EntranceSource.HISTORICAL,
                 max(members, default=now),
                 distinct_trips=cluster.frames,

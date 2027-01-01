@@ -25,13 +25,23 @@ _MODES: dict[str, frozenset[VehicleClass]] = {
 #: Categories that describe a public landmark rather than somebody's home or office.
 LANDMARK_CATEGORIES = frozenset(
     {
-        "hindu_temple", "mosque", "church", "hospital", "school", "elementary_school",
-        "high_school", "college_university", "park", "shopping_mall", "train_station",
-        "bus_station", "movie_theater", "cinema", "museum", "library", "stadium_arena",
-        "gas_station", "police_department", "post_office", "restaurant", "fast_food_restaurant",
-        "indian_restaurant", "cafe", "pizza_restaurant", "bakery", "hotel", "supermarket",
+        "hindu_temple", "buddhist_temple", "sikh_temple", "jain_temple", "shinto_shrine", "temple",
+        "synagogue", "mosque", "church", "church_cathedral", "religious_organization", "hospital",
+        "school", "elementary_school", "high_school", "college_university", "park",
+        "shopping_mall", "shopping_center", "department_store", "train_station", "metro_station",
+        "bus_station", "airport", "movie_theater", "cinema", "theatre", "museum", "art_museum",
+        "library", "stadium_arena", "monument", "landmark_and_historical_building", "gas_station",
+        "police_department", "fire_department", "post_office", "town_hall", "embassy",
+        "restaurant", "cafe", "coffee_shop", "bakery", "hotel", "supermarket", "pharmacy",
     }
 )
+
+
+def is_landmark(category: str | None) -> bool:
+    """Public landmarks and every kind of restaurant, whatever its cuisine."""
+    return category is not None and (
+        category in LANDMARK_CATEGORIES or category.endswith("_restaurant")
+    )
 
 
 def read_wkb(data: bytes) -> tuple[str, list]:
@@ -210,6 +220,41 @@ def read_buildings(path: Path, datasets: frozenset[str] | None = None) -> list[B
     return found
 
 
+def read_listing_addresses(path: Path) -> list[tuple[str, str | None, LatLon]]:
+    """Address line, postal code and position of open listings, and nothing else."""
+    found = []
+    for row in _rows(path, ("addresses", "geometry", "operating_status")):
+        first = (row["addresses"] or [None])[0]
+        if first and first["freeform"] and row["operating_status"] != "permanently_closed":
+            position = read_wkb(row["geometry"])[1][0]
+            found.append((first["freeform"], first["postcode"], position))
+    return found
+
+
+def read_building_names(path: Path) -> dict[str, str]:
+    """Names mapped on the outlines themselves, by building ID."""
+    return {
+        row["id"]: row["names"]["primary"] for row in _rows(path, ("id", "names"))
+        if row["names"] and row["names"]["primary"]
+    }
+
+
+def read_other_names(path: Path, languages: Iterable[str]) -> dict[str, tuple[str, ...]]:
+    """English, local-language, short and former names by record ID, without the main one."""
+    wanted = {"en", *languages}
+    found = {}
+    for row in _rows(path, ("id", "names")):
+        names = row["names"]
+        if not names or not names["primary"]:
+            continue
+        others = [value for language, value in names["common"] or () if language in wanted]
+        others += [rule["value"] for rule in names["rules"] or ()]
+        kept = tuple(dict.fromkeys(v for v in others if v and v != names["primary"]))
+        if kept:
+            found[row["id"]] = kept
+    return found
+
+
 def read_infrastructure(path: Path) -> tuple[list[Gate], list[Wall]]:
     """Gates and lift gates with their tags, and mapped walls and fences."""
     gates, walls = [], []
@@ -254,14 +299,14 @@ def read_areas(path: Path) -> list[MapArea]:
 
 
 def read_places(path: Path, *, min_confidence: float = 0.6) -> list[MapPlace]:
-    """Named public landmarks and food outlets. Phone, email and address stay behind."""
+    """Named public landmarks and food outlets. Phone and email stay behind."""
     found = []
     for row in _rows(path, ("id", "names", "basic_category", "taxonomy", "confidence", "geometry",
                             "operating_status")):
         category = (row["taxonomy"] or {}).get("primary") or row["basic_category"]
         name = (row["names"] or {}).get("primary")
         if (
-            not name or category not in LANDMARK_CATEGORIES
+            not name or not is_landmark(category)
             or (row["confidence"] or 0) < min_confidence
             or row["operating_status"] in ("permanently_closed", "temporarily_closed")
         ):

@@ -109,5 +109,22 @@ export const meters = (m?: number | null) =>
   m == null ? "—" : Math.round(m) + " m";
 export const percent = (v?: number) =>
   v == null ? "—" : (100 * v).toFixed(1).replace(/\.0$/, "") + "%";
-export const money = (p?: number) =>
-  p == null ? "—" : "₹" + (p / 100).toFixed(2);
+const currencyFormat = (currency: string) =>
+  new Intl.NumberFormat("en", {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  });
+/** 100 for INR and USD, 1 for JPY, 1000 for KWD. */
+export const minorPerUnit = (currency: string) =>
+  10 ** (currencyFormat(currency).resolvedOptions().maximumFractionDigits ?? 2);
+/** An amount in minor units, such as 4089 paise or 500 yen, in its own currency. */
+export const money = (minor: number | null | undefined, currency: string) =>
+  minor == null
+    ? "—"
+    : currencyFormat(currency).format(minor / minorPerUnit(currency));
+/** The sign for field labels, such as ₹ or $. */
+export const currencySign = (currency: string) =>
+  currencyFormat(currency)
+    .formatToParts(0)
+    .find((part) => part.type === "currency")?.value ?? currency;

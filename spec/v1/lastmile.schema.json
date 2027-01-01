@@ -493,7 +493,7 @@
       }
     },
     "payout_policy": {
-      "description": "Caller-supplied rate card in integer paise. Slab order and date order are checked in code.",
+      "description": "Caller-supplied rate card. Every *_minor amount is a whole number of the currency's minor unit, and rate_minor is per distance_unit. Slab order and date order are checked in code.",
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -501,11 +501,13 @@
         "policy_id",
         "version",
         "effective_from",
-        "base_fee_paise",
+        "base_fee_minor",
         "included_distance_m",
         "slabs",
         "eligible_legs",
-        "distance_basis"
+        "distance_basis",
+        "currency",
+        "timezone"
       ],
       "properties": {
         "contract": {
@@ -535,13 +537,21 @@
           ]
         },
         "currency": {
-          "const": "INR"
+          "description": "A current ISO 4217 code; the implementations check the list.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
         },
         "timezone": {
           "type": "string",
           "minLength": 1
         },
-        "base_fee_paise": {
+        "distance_unit": {
+          "enum": [
+            "km",
+            "mi"
+          ]
+        },
+        "base_fee_minor": {
           "type": "integer",
           "minimum": 0
         },
@@ -557,7 +567,7 @@
             "additionalProperties": false,
             "required": [
               "up_to_m",
-              "paise_per_km"
+              "rate_minor"
             ],
             "properties": {
               "up_to_m": {
@@ -567,14 +577,14 @@
                 ],
                 "minimum": 1
               },
-              "paise_per_km": {
+              "rate_minor": {
                 "type": "integer",
                 "minimum": 0
               }
             }
           }
         },
-        "distance_cap_paise": {
+        "distance_cap_minor": {
           "anyOf": [
             {
               "type": "null"
@@ -595,18 +605,18 @@
               "additionalProperties": false,
               "required": [
                 "free_seconds",
-                "paise_per_minute"
+                "minor_per_minute"
               ],
               "properties": {
                 "free_seconds": {
                   "type": "integer",
                   "minimum": 0
                 },
-                "paise_per_minute": {
+                "minor_per_minute": {
                   "type": "integer",
                   "minimum": 0
                 },
-                "cap_paise": {
+                "cap_minor": {
                   "anyOf": [
                     {
                       "type": "null"
@@ -628,14 +638,14 @@
             "additionalProperties": false,
             "required": [
               "incentive_id",
-              "amount_paise"
+              "amount_minor"
             ],
             "properties": {
               "incentive_id": {
                 "type": "string",
                 "minLength": 1
               },
-              "amount_paise": {
+              "amount_minor": {
                 "type": "integer",
                 "minimum": 0
               },
@@ -654,7 +664,7 @@
             "up"
           ]
         },
-        "rounding_unit_paise": {
+        "rounding_unit_minor": {
           "type": "integer",
           "minimum": 1
         },

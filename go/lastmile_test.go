@@ -43,8 +43,8 @@ type lastMileFixture struct {
 		Trip     PayoutTrip `json:"trip"`
 		Expected struct {
 			Status     string   `json:"status"`
-			Expected   *int64   `json:"expected_paise"`
-			Difference *int64   `json:"difference_paise"`
+			Expected   *int64   `json:"expected_minor"`
+			Difference *int64   `json:"difference_minor"`
 			Reasons    []string `json:"reasons"`
 		} `json:"expected"`
 	} `json:"reconciliations"`
@@ -118,8 +118,8 @@ func TestLastMileConformance(t *testing.T) {
 		}
 		got, err := ReconcilePayout(policy, test.Trip)
 		if err != nil || got.Status != test.Expected.Status ||
-			!reflect.DeepEqual(got.ExpectedPaise, test.Expected.Expected) ||
-			!reflect.DeepEqual(got.DifferencePaise, test.Expected.Difference) ||
+			!reflect.DeepEqual(got.ExpectedMinor, test.Expected.Expected) ||
+			!reflect.DeepEqual(got.DifferenceMinor, test.Expected.Difference) ||
 			!reflect.DeepEqual(got.Reasons, test.Expected.Reasons) {
 			t.Errorf("reconciliation %q: %+v, %v", test.Name, got, err)
 		}
@@ -194,13 +194,13 @@ func TestPayoutRefusesOverflow(t *testing.T) {
 	t.Parallel()
 	_, policies := loadLastMile(t)
 	policy := policies["basic"]
-	policy.Slabs = []DistanceSlab{{PaisePerKM: math.MaxInt64}}
+	policy.Slabs = []DistanceSlab{{RateMinor: math.MaxInt64}}
 	if _, err := CalculatePayout(policy, math.MaxInt64, 0); err == nil {
 		t.Error("overflowing amount accepted")
 	}
-	policy.BaseFeePaise = math.MaxInt64
+	policy.BaseFeeMinor = math.MaxInt64
 	meters, reported := int64(3000), int64(0)
-	trip := PayoutTrip{CompletedAt: time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC), EligibleDistanceMeters: &meters, ReportedPaise: &reported}
+	trip := PayoutTrip{CompletedAt: time.Date(2026, 3, 2, 0, 0, 0, 0, time.UTC), EligibleDistanceMeters: &meters, ReportedMinor: &reported}
 	if _, err := ReconcilePayout(&policy, trip); err == nil {
 		t.Error("overflowing total accepted")
 	}
@@ -227,7 +227,7 @@ func FuzzDecodePayoutPolicy(f *testing.F) {
 			return
 		}
 		items, err := CalculatePayout(policy, meters, waiting)
-		if err == nil && (len(items) == 0 || items[0].AmountPaise != policy.BaseFeePaise) {
+		if err == nil && (len(items) == 0 || items[0].AmountMinor != policy.BaseFeeMinor) {
 			t.Fatalf("unexpected items: %+v", items)
 		}
 	})

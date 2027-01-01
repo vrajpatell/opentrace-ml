@@ -2,7 +2,8 @@
 
 Requests and responses are plain dictionaries described by ``spec/fieldkit/v1``.
 Positions are ``[longitude, latitude]`` in WGS84, distances metres, durations seconds,
-times ISO 8601 with an offset, and money whole paise. ``null`` means *not known*.
+times ISO 8601 with an offset, and money whole minor units of the rate card's currency.
+``null`` means *not known*.
 
 The function never uses the network, never stores a request, and logs only the
 operation, dataset, status and duration.
@@ -49,6 +50,7 @@ from .arrivals import DoorEstimate, estimate_door, trip_positions
 from .dataset import Dataset, load_dataset
 from .doors import (
     Destination,
+    DestinationLevel,
     destination_entrances,
     find_destination,
     serving_points,
@@ -375,8 +377,8 @@ def _address(match: AddressMatch | None) -> dict[str, object] | None:
         return None
     return {
         "resolved_id": match.destination_id, "locality": match.locality,
-        "landmark_id": match.landmark_id, "pin_code": match.parts.pin_code,
-        "pin_code_invalid": match.parts.invalid_pin_code,
+        "landmark_id": match.landmark_id, "postal_code": match.parts.postal_code,
+        "postal_code_invalid": match.parts.invalid_postal_code,
         "conflicts": list(match.parts.conflicts),
         "candidates": [{"id": c.item_id, "score": c.score} for c in match.candidates],
     }
@@ -426,6 +428,7 @@ def _validate_pin(call: _Call) -> _Answer:
     report = check_pin(
         call.dataset, pin, destination, accuracy_stated=stated, door=door, landmark=landmark,
         address_conflict=conflict, profile=call.profile,
+        positions_disagree=match is not None and match.positions_disagree,
     )
     status = {
         PinStatus.CONSISTENT: OK, PinStatus.LIKELY_MISMATCH: CONFIRM, PinStatus.AMBIGUOUS: CONFIRM,
@@ -468,7 +471,9 @@ def _validate_pin(call: _Call) -> _Answer:
     ]
     if not stated:
         answer.warn("The pin has no accuracy, so several were assumed")
-    answer.warn("The probability is tuned on simulated pins, not field data")
+    if destination.level is DestinationLevel.PLACE:
+        answer.warn("The position of this place comes from business listings, not from a survey")
+    answer.warn("The probability is tuned on simulated pins in Vadodara, India, not on field data")
     return answer
 
 
@@ -792,7 +797,7 @@ def _process_trace(call: _Call) -> _Answer:
 def _audit_trip(call: _Call) -> _Answer:
     names = (
         "fixes", "trip_start", "trip_end", "legs", "displayed_m", "planned_m", "payout_policy",
-        "reported_paise", "waiting_s", "consent",
+        "reported_minor", "waiting_s", "consent",
     )
     _only(call.inputs, names, "inputs")
     consent = _consent(call.inputs, "distance_audit")
@@ -823,15 +828,15 @@ def _audit_trip(call: _Call) -> _Answer:
         profile=call.profile,
     )
     payout = None
-    if call.inputs.get("payout_policy") is not None or call.inputs.get("reported_paise") is not None:
+    if call.inputs.get("payout_policy") is not None or call.inputs.get("reported_minor") is not None:
         raw = call.inputs.get("payout_policy")
         policy = None if raw is None else PayoutPolicy.from_dict(_mapping(raw, "payout_policy"))
-        reported, waiting = call.inputs.get("reported_paise"), call.inputs.get("waiting_s")
-        for value, name in ((reported, "reported_paise"), (waiting, "waiting_s")):
+        reported, waiting = call.inputs.get("reported_minor"), call.inputs.get("waiting_s")
+        for value, name in ((reported, "reported_minor"), (waiting, "waiting_s")):
             if value is not None and (isinstance(value, bool) or not isinstance(value, int)):
                 raise RequestError("invalid_request", f"{name} must be a whole number")
         payout = reconcile_payout(
-            policy, completed_at=end, reported_paise=reported, audit=audit,  # type: ignore
+            policy, completed_at=end, reported_minor=reported, audit=audit,  # type: ignore
             waiting_s=waiting,  # type: ignore[arg-type]
         )
     document = jsonable(audit)

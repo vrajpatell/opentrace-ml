@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { Play, Pause, Trash2 } from "lucide-react";
 import {
+  currencySign,
+  minorPerUnit,
   type Result,
   type Inputs,
   type Layer,
@@ -281,15 +283,17 @@ export function Audit(props: Props) {
     t = result.data.trace,
     p = t?.payout;
   const [draft, set] = useState(i.card);
+  const currency: string = p?.currency ?? "INR",
+    sign = currencySign(currency);
   const names = {
-    base: "Base fee ₹",
+    base: `Base fee ${sign}`,
     threshold_m: "Slab limit (m)",
-    first: "First slab ₹/km",
-    next: "After limit ₹/km",
-    wait_rate: "Waiting ₹/min",
+    first: `First slab ${sign}/km`,
+    next: `After limit ${sign}/km`,
+    wait_rate: `Waiting ${sign}/min`,
     wait_s: "Wait (seconds)",
-    incentive: "Incentive ₹",
-    reported: "Reported ₹",
+    incentive: `Incentive ${sign}`,
+    reported: `Reported ${sign}`,
   };
   return (
     <div className="two">
@@ -304,7 +308,8 @@ export function Audit(props: Props) {
                   {label(k)}
                   <b>
                     {money(
-                      k === "reported" ? i.card.reported : p[k + "_paise"],
+                      k === "reported" ? i.card.reported : p[k + "_minor"],
+                      currency,
                     )}
                   </b>
                 </div>
@@ -318,7 +323,7 @@ export function Audit(props: Props) {
               {p.items?.map((x: any, n: number) => (
                 <div className="line" key={n}>
                   {label(x.item)} · {x.detail}
-                  <b>{money(x.amount_paise)}</b>
+                  <b>{money(x.amount_minor, currency)}</b>
                 </div>
               ))}
               <p>
@@ -337,7 +342,8 @@ export function Audit(props: Props) {
       <section className="panel pad">
         <h2>Illustrative rate card</h2>
         <p>
-          Delivery leg only · 95% minimum coverage · amounts sent as whole paise
+          Delivery leg only · 95% minimum coverage · amounts sent in whole minor
+          units of {currency}
         </p>
         {priv ? (
           <p>
@@ -366,7 +372,9 @@ export function Audit(props: Props) {
               <div className="fields">
                 {Object.entries(names).map(([key, name]) => {
                   const unit =
-                    key === "wait_s" || key === "threshold_m" ? 1 : 100;
+                    key === "wait_s" || key === "threshold_m"
+                      ? 1
+                      : minorPerUnit(currency);
                   return (
                     <label key={key}>
                       {name}

@@ -68,14 +68,15 @@
    "policy_id": null,
    "policy_version": null,
    "eligible_distance_m": null,
-   "expected_paise": null,
-   "reported_paise": 1900,
-   "difference_paise": null,
-   "expected_range_paise": null,
+   "expected_minor": null,
+   "reported_minor": 1900,
+   "difference_minor": null,
+   "expected_range_minor": null,
    "items": [],
    "reasons": [
     "policy_missing"
-   ]
+   ],
+   "currency": null
   }
  },
  "geojson": {

@@ -48,6 +48,10 @@ answer = run_case({
 })
 assert answer["status"] == "ok", answer
 assert "OpenStreetMap" in answer["provenance"]["attribution"]
+pin = m.OpenTrace().validate_pin("No such place", *target.centre)
+assert (pin.status, pin.dataset_id) == ("unavailable", "vadodara_demo"), pin
+from opentrace_ml.world import country
+assert country("JP").drives_on_left and country("US").currency == "USD"
 assert (Path(m.__file__).parent / "py.typed").is_file(), "py.typed marker missing"
 print(f"Verified opentrace-ml {m.__version__} from {m.__file__}")
 """

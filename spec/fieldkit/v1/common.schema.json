@@ -295,8 +295,8 @@
         "resolved_id",
         "locality",
         "landmark_id",
-        "pin_code",
-        "pin_code_invalid",
+        "postal_code",
+        "postal_code_invalid",
         "conflicts",
         "candidates"
       ],
@@ -334,18 +334,20 @@
             }
           ]
         },
-        "pin_code": {
+        "postal_code": {
           "anyOf": [
             {
               "type": "string",
-              "pattern": "^[1-9][0-9]{5}$"
+              "description": "In the format of the dataset's country.",
+              "minLength": 3,
+              "maxLength": 12
             },
             {
               "type": "null"
             }
           ]
         },
-        "pin_code_invalid": {
+        "postal_code_invalid": {
           "type": "boolean"
         },
         "conflicts": {

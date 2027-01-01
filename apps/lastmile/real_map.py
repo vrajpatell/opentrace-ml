@@ -410,7 +410,7 @@ def recording(ask, inputs, ride, planned_m, vehicle):
             "legs": [{"kind": "delivery", "start": first.isoformat(), "end": last.isoformat()}],
             "planned_m": planned_m,
             "payout_policy": payout_policy(card, first.date()).to_dict(),
-            "reported_paise": card.reported,
+            "reported_minor": card.reported,
             "waiting_s": card.wait_s,
             "consent": consent("distance_audit"),
         },

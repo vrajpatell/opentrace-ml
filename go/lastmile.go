@@ -2,6 +2,7 @@ package opentrace
 
 import (
 	"bytes"
+	_ "embed" // for currencies.json
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"math/big"
 	"regexp"
 	"sort"
+	"sync"
 	"time"
 )
 
@@ -483,28 +485,55 @@ func MeasureObservedDistance(points []GeoPoint, durationSeconds, maxGapSeconds f
 	return result, nil
 }
 
-// DistanceSlab is a marginal rate for eligible metres up to UpToMeters; nil has
+// metresPerUnit gives each distance unit's length as an exact ratio.
+var metresPerUnit = map[string][2]int64{"km": {1000, 1}, "mi": {1609344, 1000}}
+
+//go:embed currencies.json
+var currencyTable []byte
+
+// minorUnits holds the current ISO 4217 codes and their digits after the decimal
+// point. scripts/world/build_countries.py writes the file.
+var minorUnits = sync.OnceValue(func() map[string]int {
+	table := map[string]int{}
+	if err := json.Unmarshal(currencyTable, &table); err != nil {
+		panic("opentrace: damaged currency table")
+	}
+	return table
+})
+
+// MinorUnits returns the digits after the decimal point of a current ISO 4217
+// currency: 2 for USD, 0 for JPY, 3 for KWD.
+func MinorUnits(currency string) (int, error) {
+	digits, ok := minorUnits()[currency]
+	if !ok {
+		return 0, errors.New("opentrace: currency must be a current ISO 4217 code")
+	}
+	return digits, nil
+}
+
+// DistanceSlab is a marginal rate per distance unit for eligible metres up to UpToMeters; nil has
 // no limit.
 type DistanceSlab struct {
 	UpToMeters *int64 `json:"up_to_m"`
-	PaisePerKM int64  `json:"paise_per_km"`
+	RateMinor  int64  `json:"rate_minor"`
 }
 
 // WaitingCharge pays per second beyond FreeSeconds.
 type WaitingCharge struct {
 	FreeSeconds    int64  `json:"free_seconds"`
-	PaisePerMinute int64  `json:"paise_per_minute"`
-	CapPaise       *int64 `json:"cap_paise"`
+	MinorPerMinute int64  `json:"minor_per_minute"`
+	CapMinor       *int64 `json:"cap_minor"`
 }
 
 // Incentive is a fixed amount from MinEligibleMeters onwards.
 type Incentive struct {
 	IncentiveID       string `json:"incentive_id"`
-	AmountPaise       int64  `json:"amount_paise"`
+	AmountMinor       int64  `json:"amount_minor"`
 	MinEligibleMeters int64  `json:"min_eligible_m"`
 }
 
-// PayoutPolicy is a caller-supplied rate card in integer paise. This package
+// PayoutPolicy is a caller-supplied rate card in whole minor units of its
+// currency (cents, pence, paise; yen has none). This package
 // ships no company's rates.
 type PayoutPolicy struct {
 	Contract               string         `json:"contract"`
@@ -514,14 +543,15 @@ type PayoutPolicy struct {
 	EffectiveTo            *string        `json:"effective_to"`
 	Currency               string         `json:"currency"`
 	Timezone               string         `json:"timezone"`
-	BaseFeePaise           int64          `json:"base_fee_paise"`
+	DistanceUnit           string         `json:"distance_unit"`
+	BaseFeeMinor           int64          `json:"base_fee_minor"`
 	IncludedDistanceMeters int64          `json:"included_distance_m"`
 	Slabs                  []DistanceSlab `json:"slabs"`
-	DistanceCapPaise       *int64         `json:"distance_cap_paise"`
+	DistanceCapMinor       *int64         `json:"distance_cap_minor"`
 	Waiting                *WaitingCharge `json:"waiting"`
 	Incentives             []Incentive    `json:"incentives"`
 	Rounding               string         `json:"rounding"`
-	RoundingUnitPaise      int64          `json:"rounding_unit_paise"`
+	RoundingUnitMinor      int64          `json:"rounding_unit_minor"`
 	EligibleLegs           []string       `json:"eligible_legs"`
 	DistanceBasis          string         `json:"distance_basis"`
 	MinimumCoverage        float64        `json:"minimum_coverage"`
@@ -531,13 +561,12 @@ type PayoutPolicy struct {
 // is an error, never zero.
 func DecodePayoutPolicy(reader io.Reader) (PayoutPolicy, error) {
 	policy := PayoutPolicy{
-		Currency: "INR", Timezone: "Asia/Kolkata", Rounding: "half_up",
-		RoundingUnitPaise: 1, MinimumCoverage: 0.95,
+		DistanceUnit: "km", Rounding: "half_up", RoundingUnitMinor: 1, MinimumCoverage: 0.95,
 	}
 	err := decodeLastMile(reader, &policy,
-		[]string{"contract", "policy_id", "version", "effective_from", "base_fee_paise",
-			"included_distance_m", "slabs", "eligible_legs", "distance_basis"},
-		[]string{"effective_to", "distance_cap_paise", "waiting"})
+		[]string{"contract", "policy_id", "version", "effective_from", "base_fee_minor",
+			"included_distance_m", "slabs", "eligible_legs", "distance_basis", "currency", "timezone"},
+		[]string{"effective_to", "distance_cap_minor", "waiting"})
 	if err == nil {
 		err = policy.Validate()
 	}
@@ -551,21 +580,21 @@ func DecodePayoutPolicy(reader io.Reader) (PayoutPolicy, error) {
 func (s *DistanceSlab) UnmarshalJSON(payload []byte) error {
 	type plain DistanceSlab
 	return decodeLastMile(bytes.NewReader(payload), (*plain)(s),
-		[]string{"up_to_m", "paise_per_km"}, []string{"up_to_m"})
+		[]string{"up_to_m", "rate_minor"}, []string{"up_to_m"})
 }
 
 // UnmarshalJSON requires the free time and the rate.
 func (w *WaitingCharge) UnmarshalJSON(payload []byte) error {
 	type plain WaitingCharge
 	return decodeLastMile(bytes.NewReader(payload), (*plain)(w),
-		[]string{"free_seconds", "paise_per_minute"}, []string{"cap_paise"})
+		[]string{"free_seconds", "minor_per_minute"}, []string{"cap_minor"})
 }
 
 // UnmarshalJSON requires the identifier and the amount.
 func (i *Incentive) UnmarshalJSON(payload []byte) error {
 	type plain Incentive
 	return decodeLastMile(bytes.NewReader(payload), (*plain)(i),
-		[]string{"incentive_id", "amount_paise"}, nil)
+		[]string{"incentive_id", "amount_minor"}, nil)
 }
 
 func oneOf(value string, options ...string) bool {
@@ -585,8 +614,11 @@ func (p PayoutPolicy) Validate() error {
 	if p.PolicyID == "" || p.Version == "" {
 		return errors.New("opentrace: payout policy needs an ID and a version")
 	}
-	if p.Currency != "INR" {
-		return errors.New("opentrace: only INR policies are supported")
+	if _, err := MinorUnits(p.Currency); err != nil {
+		return err
+	}
+	if !oneOf(p.DistanceUnit, "km", "mi") {
+		return errors.New("opentrace: distance_unit must be km or mi")
 	}
 	if _, err := loadZone(p.Timezone); err != nil {
 		return err
@@ -601,14 +633,14 @@ func (p PayoutPolicy) Validate() error {
 			return errors.New("opentrace: invalid effective_to date")
 		}
 	}
-	amounts := []int64{p.BaseFeePaise, p.IncludedDistanceMeters}
-	if p.DistanceCapPaise != nil {
-		amounts = append(amounts, *p.DistanceCapPaise)
+	amounts := []int64{p.BaseFeeMinor, p.IncludedDistanceMeters}
+	if p.DistanceCapMinor != nil {
+		amounts = append(amounts, *p.DistanceCapMinor)
 	}
 	if w := p.Waiting; w != nil {
-		amounts = append(amounts, w.FreeSeconds, w.PaisePerMinute)
-		if w.CapPaise != nil {
-			amounts = append(amounts, *w.CapPaise)
+		amounts = append(amounts, w.FreeSeconds, w.MinorPerMinute)
+		if w.CapMinor != nil {
+			amounts = append(amounts, *w.CapMinor)
 		}
 	}
 	seen := map[string]bool{}
@@ -617,11 +649,11 @@ func (p PayoutPolicy) Validate() error {
 			return errors.New("opentrace: incentive IDs must be unique and non-empty")
 		}
 		seen[item.IncentiveID] = true
-		amounts = append(amounts, item.AmountPaise, item.MinEligibleMeters)
+		amounts = append(amounts, item.AmountMinor, item.MinEligibleMeters)
 	}
 	previous := int64(0)
 	for i, slab := range p.Slabs {
-		amounts = append(amounts, slab.PaisePerKM)
+		amounts = append(amounts, slab.RateMinor)
 		if (slab.UpToMeters == nil) != (i == len(p.Slabs)-1) {
 			return errors.New("opentrace: exactly the last distance slab must be open-ended")
 		}
@@ -640,7 +672,7 @@ func (p PayoutPolicy) Validate() error {
 			return errors.New("opentrace: payout amounts and distances cannot be negative")
 		}
 	}
-	if !oneOf(p.Rounding, "half_up", "half_even", "down", "up") || p.RoundingUnitPaise <= 0 {
+	if !oneOf(p.Rounding, "half_up", "half_even", "down", "up") || p.RoundingUnitMinor <= 0 {
 		return errors.New("opentrace: invalid payout rounding")
 	}
 	if len(p.EligibleLegs) == 0 {
@@ -663,14 +695,15 @@ func (p PayoutPolicy) Validate() error {
 // PayoutItem is one line of a calculation. Quantity is metres or seconds.
 type PayoutItem struct {
 	Item        string `json:"item"`
-	AmountPaise int64  `json:"amount_paise"`
+	AmountMinor int64  `json:"amount_minor"`
 	Quantity    int64  `json:"quantity"`
 }
 
-// prorate returns quantity*rate/per rounded to the policy's unit, exactly.
-func (p PayoutPolicy) prorate(quantity, rate, per int64) (int64, error) {
+// prorate returns quantity*rate/(per[0]/per[1]) rounded to the policy's unit, exactly.
+func (p PayoutPolicy) prorate(quantity, rate int64, per [2]int64) (int64, error) {
 	numerator := new(big.Int).Mul(big.NewInt(quantity), big.NewInt(rate))
-	denominator := new(big.Int).Mul(big.NewInt(per), big.NewInt(p.RoundingUnitPaise))
+	numerator.Mul(numerator, big.NewInt(per[1]))
+	denominator := new(big.Int).Mul(big.NewInt(per[0]), big.NewInt(p.RoundingUnitMinor))
 	whole, rest := new(big.Int).QuoRem(numerator, denominator, new(big.Int))
 	half := new(big.Int).Lsh(rest, 1).Cmp(denominator)
 	up := false
@@ -685,7 +718,7 @@ func (p PayoutPolicy) prorate(quantity, rate, per int64) (int64, error) {
 	if up {
 		whole.Add(whole, big.NewInt(1))
 	}
-	whole.Mul(whole, big.NewInt(p.RoundingUnitPaise))
+	whole.Mul(whole, big.NewInt(p.RoundingUnitMinor))
 	if !whole.IsInt64() {
 		return 0, errors.New("opentrace: payout amount is out of range")
 	}
@@ -701,7 +734,7 @@ func CalculatePayout(policy PayoutPolicy, eligibleMeters, waitingSeconds int64) 
 	if eligibleMeters < 0 || waitingSeconds < 0 {
 		return nil, errors.New("opentrace: distance and waiting time cannot be negative")
 	}
-	items := []PayoutItem{{"base_fee", policy.BaseFeePaise, min(eligibleMeters, policy.IncludedDistanceMeters)}}
+	items := []PayoutItem{{"base_fee", policy.BaseFeeMinor, min(eligibleMeters, policy.IncludedDistanceMeters)}}
 	total, start := new(big.Int), policy.IncludedDistanceMeters
 	for _, slab := range policy.Slabs {
 		end := eligibleMeters
@@ -709,7 +742,7 @@ func CalculatePayout(policy PayoutPolicy, eligibleMeters, waitingSeconds int64) 
 			end = min(end, *slab.UpToMeters)
 		}
 		if end > start {
-			amount, err := policy.prorate(end-start, slab.PaisePerKM, 1000)
+			amount, err := policy.prorate(end-start, slab.RateMinor, metresPerUnit[policy.DistanceUnit])
 			if err != nil {
 				return nil, err
 			}
@@ -718,7 +751,7 @@ func CalculatePayout(policy PayoutPolicy, eligibleMeters, waitingSeconds int64) 
 			start = end
 		}
 	}
-	if limit := policy.DistanceCapPaise; limit != nil && total.Cmp(big.NewInt(*limit)) > 0 {
+	if limit := policy.DistanceCapMinor; limit != nil && total.Cmp(big.NewInt(*limit)) > 0 {
 		over := new(big.Int).Sub(big.NewInt(*limit), total)
 		if !over.IsInt64() {
 			return nil, errors.New("opentrace: payout amount is out of range")
@@ -727,12 +760,12 @@ func CalculatePayout(policy PayoutPolicy, eligibleMeters, waitingSeconds int64) 
 	}
 	if charge := policy.Waiting; charge != nil {
 		billable := max(0, waitingSeconds-charge.FreeSeconds)
-		amount, err := policy.prorate(billable, charge.PaisePerMinute, 60)
+		amount, err := policy.prorate(billable, charge.MinorPerMinute, [2]int64{60, 1})
 		if err != nil {
 			return nil, err
 		}
-		if charge.CapPaise != nil {
-			amount = min(amount, *charge.CapPaise)
+		if charge.CapMinor != nil {
+			amount = min(amount, *charge.CapMinor)
 		}
 		if amount > 0 {
 			items = append(items, PayoutItem{"waiting", amount, billable})
@@ -740,7 +773,7 @@ func CalculatePayout(policy PayoutPolicy, eligibleMeters, waitingSeconds int64) 
 	}
 	for _, incentive := range policy.Incentives {
 		if eligibleMeters >= incentive.MinEligibleMeters {
-			items = append(items, PayoutItem{"incentive:" + incentive.IncentiveID, incentive.AmountPaise, 0})
+			items = append(items, PayoutItem{"incentive:" + incentive.IncentiveID, incentive.AmountMinor, 0})
 		}
 	}
 	return items, nil
@@ -751,15 +784,15 @@ type PayoutTrip struct {
 	CompletedAt            time.Time `json:"completed_at"`
 	EligibleDistanceMeters *int64    `json:"eligible_distance_m"`
 	WaitingSeconds         *int64    `json:"waiting_s"`
-	ReportedPaise          *int64    `json:"reported_paise"`
+	ReportedMinor          *int64    `json:"reported_minor"`
 }
 
-// PayoutReconciliation compares numbers only. DifferencePaise is expected minus
+// PayoutReconciliation compares numbers only. DifferenceMinor is expected minus
 // reported, so a positive value means less was reported.
 type PayoutReconciliation struct {
 	Status          string       `json:"status"`
-	ExpectedPaise   *int64       `json:"expected_paise"`
-	DifferencePaise *int64       `json:"difference_paise"`
+	ExpectedMinor   *int64       `json:"expected_minor"`
+	DifferenceMinor *int64       `json:"difference_minor"`
 	Items           []PayoutItem `json:"items"`
 	Reasons         []string     `json:"reasons"`
 }
@@ -768,7 +801,7 @@ type PayoutReconciliation struct {
 // sides accept. Missing evidence gives "indeterminate" with reasons. Reconciling
 // from an audited GPS distance is available only in Python.
 func ReconcilePayout(policy *PayoutPolicy, trip PayoutTrip) (PayoutReconciliation, error) {
-	for _, value := range []*int64{trip.EligibleDistanceMeters, trip.WaitingSeconds, trip.ReportedPaise} {
+	for _, value := range []*int64{trip.EligibleDistanceMeters, trip.WaitingSeconds, trip.ReportedMinor} {
 		if value != nil && *value < 0 {
 			return PayoutReconciliation{}, errors.New("opentrace: payout inputs cannot be negative")
 		}
@@ -799,7 +832,7 @@ func ReconcilePayout(policy *PayoutPolicy, trip PayoutTrip) (PayoutReconciliatio
 			result.Reasons = append(result.Reasons, "distance_missing")
 		}
 	}
-	if trip.ReportedPaise == nil {
+	if trip.ReportedMinor == nil {
 		result.Reasons = append(result.Reasons, "reported_payout_missing")
 	}
 	if len(result.Reasons) > 0 {
@@ -815,17 +848,17 @@ func ReconcilePayout(policy *PayoutPolicy, trip PayoutTrip) (PayoutReconciliatio
 	}
 	sum := new(big.Int)
 	for _, item := range items {
-		sum.Add(sum, big.NewInt(item.AmountPaise))
+		sum.Add(sum, big.NewInt(item.AmountMinor))
 	}
 	if !sum.IsInt64() {
 		return PayoutReconciliation{}, errors.New("opentrace: payout amount is out of range")
 	}
 	expected := sum.Int64()
-	difference := expected - *trip.ReportedPaise
+	difference := expected - *trip.ReportedMinor
 	result.Status = "differs"
 	if difference == 0 {
 		result.Status = "matches"
 	}
-	result.ExpectedPaise, result.DifferencePaise, result.Items = &expected, &difference, items
+	result.ExpectedMinor, result.DifferenceMinor, result.Items = &expected, &difference, items
 	return result, nil
 }

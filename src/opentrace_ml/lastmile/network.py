@@ -522,7 +522,8 @@ _OSM_KEYS = {
     VehicleClass.PEDESTRIAN: ("foot", "access"),
 }
 _OSM_FOOT = {"footway", "pedestrian", "steps", "corridor", "path"}
-_OSM_NO_FOOT = {"motorway", "motorway_link", "trunk", "trunk_link"}
+_OSM_MOTORWAY = {"motorway", "motorway_link"}
+_OSM_NO_FOOT = _OSM_MOTORWAY | {"trunk", "trunk_link"}
 
 
 def rules_from_osm_tags(
@@ -550,6 +551,8 @@ def rules_from_osm_tags(
                 else:
                     allowed = highway not in _OSM_FOOT
                 access[vehicle] = Access.ALLOWED if allowed else Access.PROHIBITED
+                if vehicle is VehicleClass.MOTORCYCLE and highway in _OSM_MOTORWAY:
+                    access[vehicle] = Access.UNKNOWN  # Depends on country and engine size.
     unsupported = tuple(
         sorted(k for k in tags if ":conditional" in k or k in ("maxweight", "maxheight", "hgv"))
     )
