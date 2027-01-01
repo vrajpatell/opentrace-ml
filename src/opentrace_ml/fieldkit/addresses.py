@@ -141,6 +141,11 @@ class NameMatch:
     score: float
 
 
+def _plain_key(text: str) -> str:
+    """:func:`name_key` without a leading article: "The Dubai Mall" is "Dubai Mall"."""
+    return name_key(text).removeprefix("the ")
+
+
 class NameIndex:
     """TF-IDF over character n-grams of each name's ``key``, with cosine scores."""
 
@@ -212,8 +217,14 @@ class AddressBook:
         named.update({p.place_id: p.name for p in dataset.places})
         self.names: dict[str, str] = {k: v for k, v in named.items() if v}
         indian = dataset.country == "IN"
-        self._key = sound_key if indian else name_key
-        self._index = NameIndex(self.names.items(), key=self._key)
+        self._key = sound_key if indian else _plain_key
+        self._indian = indian
+        self._names = {
+            k: (v, *dataset.other_names.get(k, ())) for k, v in self.names.items()
+        }
+        self._index = NameIndex(
+            ((k, name) for k, every in self._names.items() for name in every), key=self._key
+        )
         local = indian and dataset.box.intersects(region("vadodara").box)
         self._localities = LOCALITY_ALIASES if local else {}
         self._streets = StreetIndex(dataset.addresses, dataset.country)
@@ -239,14 +250,19 @@ class AddressBook:
         if min_score is None:
             min_score = 0.62 if self.dataset.country == "IN" else 0.9
         parts = parse_address(text, country=self.dataset.country)
+        # Beside a house number, a street is not the name of a place.
+        street_name = parts.street if self._indian or parts.house is None else None
         pieces = [
-            p for p in (parts.society, parts.street, *parts.unparsed)
+            p for p in (parts.society, street_name, *parts.unparsed)
             if p and (len(self._key(p)) > 2 or not p.isascii())
         ]
         best: dict[str, float] = {}
         for piece in pieces:
             for match in self._index.search(piece, 20):
-                best[match.item_id] = max(best.get(match.item_id, 0.0), match.score)
+                score = match.score
+                if score > 0.99 and not self._indian and not self._is_named(match.item_id, piece):
+                    score = 0.85  # The same words in another order.
+                best[match.item_id] = max(best.get(match.item_id, 0.0), score)
         listed = self.dataset.place
         ranked = sorted(best.items(), key=lambda kv: (-round(kv[1], 4), kv[0] in listed, kv[0]))
         every = [NameMatch(k, round(v, 4)) for k, v in ranked]
@@ -278,10 +294,14 @@ class AddressBook:
 
     def _only_listings(self, top: NameMatch, rivals: Sequence[NameMatch]) -> bool:
         """Whether ``top`` is an outline and every rival a listing of the same name."""
-        listed, name = self.dataset.place, self._key(self.names[top.item_id])
+        listed = self.dataset.place
         return top.item_id not in listed and all(
-            m.item_id in listed and self._key(self.names[m.item_id]) == name for m in rivals
+            m.item_id in listed and self._is_named(top.item_id, self.names[m.item_id])
+            for m in rivals
         )
+
+    def _is_named(self, item_id: str, text: str) -> bool:
+        return self._key(text) in {self._key(name) for name in self._names[item_id]}
 
     def _far_apart(self, one: str, other: str) -> bool:
         from .doors import find_destination

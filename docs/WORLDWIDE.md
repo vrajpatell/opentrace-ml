@@ -59,6 +59,7 @@ hand-drawn extents, not tested claims about those cities. A box may not cross 18
 | Topic | Rule |
 | --- | --- |
 | Postal codes | The country's own format. A well-formed code may still not exist. |
+| Names | English, local-language and short names of a building all work: Burj Khalifa is mapped as برج خليفة. |
 | Addresses | House number, street, unit, city and postal code. India also has societies, towers, landmarks, and Hindi and Gujarati spelling. Japanese block numbers are read. Other scripts are compared as written, not translated. |
 | Money | Any ISO 4217 currency in whole minor units: cents, paise, yen, or a thousandth of a dinar. Rate cards state their currency and time zone; there is no default. Distance rates are per kilometre or per mile. |
 | Kerb side | Traffic keeps left or right. Without a country, stops on divided roads are left out. |
@@ -72,39 +73,47 @@ right.
 
 ## What we tried
 
-Three real map extracts of about 2 to 3 km, release 2026-12-16.0:
+Seven real map extracts of about 2 to 3 km each, release 2026-12-16.0. None is a field
+test.
 
-| | Midtown Manhattan | Central London | Ginza, Tokyo |
-| --- | --- | --- | --- |
-| Roads | 387 km | 362 km | 437 km |
-| Road length with an access tag | 8% | 15% | 15% |
-| Buildings, of them named | 5,072, 776 | 5,856, 1,731 | 7,682, 1,128 |
-| Gates | 138 | 912 | 54 |
-| Addresses on which listings agree | 4,713 | 3,857 | 2,710 |
-| Mapped building entrances | 0 | 0 | 0 |
+| Area | Roads | Road length with an access tag | Buildings, of them named | Gates |
+| --- | --- | --- | --- | --- |
+| New York, Midtown | 387 km | 8% | 5,072, 776 | 138 |
+| London, West End | 362 km | 15% | 5,856, 1,731 | 912 |
+| Tokyo, Ginza | 437 km | 15% | 7,682, 1,128 | 54 |
+| Dubai, Downtown | 283 km | 30% | 1,779, 248 | 73 |
+| Nairobi, centre | 196 km | 3% | 4,294, 437 | 60 |
+| São Paulo, Paulista | 232 km | 10% | 10,381, 1,112 | 143 |
+| Sydney, centre | 365 km | 18% | 2,954, 631 | 639 |
 
-The rest of the road length relies on what its road class normally allows. Routes there
-ask for confirmation.
+No extract has a mapped building entrance, because Overture does not carry them. Raw
+OpenStreetMap files do; `prepare.py build-osm` reads them. The rest of the road length
+relies on what its road class normally allows, so routes ask for confirmation.
 
 ### Street addresses
 
-No openly licensed address register was found for two of the three areas in Overture's
-address theme: its New York records are marked proprietary and the London area has none.
-So addresses are learned from public business listings. Two or more must give the same
-number and street and stand within 100 m. Addresses with one listing are dropped, because
-they may be homes.
+Overture's address theme did not help in the first three areas: its New York records are
+marked proprietary, and the London area has none. So addresses are learned from public
+business listings. Two or more must give the same number and street and stand within
+100 m. Addresses with one listing are dropped, because they may be homes.
 
 One fifth of the listings was held out and looked up in the rest
-(`scripts/world/measure_listing_addresses.py`):
+(`scripts/world/measure_listing_addresses.py`). The number formats of São Paulo and Sydney
+were added after a first look at these listings.
 
-| | Found | Median gap | 90% within | Over 100 m |
-| --- | --- | --- | --- | --- |
-| Midtown Manhattan | 79% | 4 m | 34 m | 3% |
-| Central London | 45% | 6 m | 35 m | 4% |
-| Ginza, Tokyo | 53% | 9 m | 62 m | 7% |
+| Area | Addresses kept | Held-out listings found | Median gap | 90% within | Over 100 m |
+| --- | --- | --- | --- | --- | --- |
+| New York | 4,732 | 78% | 4 m | 33 m | 3% |
+| Sydney | 1,850 | 72% | 14 m | 62 m | 7% |
+| London | 4,858 | 55% | 6 m | 35 m | 4% |
+| São Paulo | 2,061 | 54% | 12 m | 46 m | 4% |
+| Tokyo | 2,710 | 53% | 9 m | 62 m | 7% |
+| Dubai | 86 | 3% | 20 m | 723 m | 24% |
+| Nairobi | 30 | 0.2% | too few | too few | too few |
 
 This measures whether listings agree, **not whether they are right**. They may share one
-geocoder. Homes are mostly missing.
+geocoder. Homes are mostly missing. In Dubai and Nairobi few buildings are known by number:
+there, only named places can be found.
 
 ### Places with the same name
 
@@ -117,6 +126,6 @@ sources disagree, a distant pin is `ambiguous` and never `likely_mismatch`.
 
 - No accuracy figure for any country: that needs deliveries with confirmed doors, from
   people who agreed to share them.
-- No language model, geocoder or vision model is included. Any such model would be an
-  optional extra, after its licence and results have been checked.
-- Most of the world has thinner maps than these three areas. Read `coverage` first.
+- No language model, geocoder or vision model is included. Five were reviewed and none was
+  added; see [Model review](MODEL_REVIEW.md).
+- Most of the world has thinner maps than these areas. Read `coverage` first.

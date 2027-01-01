@@ -70,6 +70,8 @@ class Dataset:
     doors: tuple[MappedEntrance, ...] = ()
     house_numbers: Mapping[str, str] = field(default_factory=dict)
     building_names: Mapping[str, str] = field(default_factory=dict)
+    #: Further names of buildings and places: English, local languages, short forms.
+    other_names: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     addresses: tuple[AddressPoint, ...] = ()
 
     @property
@@ -229,6 +231,7 @@ def _layers(dataset: Dataset) -> dict[str, object]:
         ],
         "house_numbers": dict(sorted(dataset.house_numbers.items())),
         "building_names": dict(sorted(dataset.building_names.items())),
+        "other_names": {k: list(v) for k, v in sorted(dataset.other_names.items())},
         "addresses": [
             [a.key, a.area, *_ring([(a.latitude, a.longitude)])[0], a.listings]
             for a in dataset.addresses
@@ -301,6 +304,7 @@ def _read_layers(directory: Path, manifest: DatasetManifest, layers: dict) -> Da
         ),
         house_numbers=layers["house_numbers"],
         building_names=layers.get("building_names", {}),
+        other_names={k: tuple(v) for k, v in layers.get("other_names", {}).items()},
         addresses=tuple(
             AddressPoint(key, area, lat, lon, listings)
             for key, area, lon, lat, listings in layers.get("addresses", ())

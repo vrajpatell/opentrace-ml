@@ -115,7 +115,12 @@ def test_addresses_are_read_by_country(text, country, postal_code, keys):
 
 
 def test_numbers_after_the_street_and_indian_addresses():
-    assert "1578|avenida paulista" in address_keys("Avenida Paulista, 1578, São Paulo", "BR")
+    assert "1578|avenue paulista" in address_keys("Avenida Paulista, 1578, São Paulo", "BR")
+    assert "1578|avenue paulista" in address_keys(
+        "Av. Paulista, 1578 - Bela Vista, São Paulo - SP, 01310-200", "BR")
+    assert "1|jalan m h thamrin" in address_keys("Jl. M.H. Thamrin No. 1, Jakarta", "ID")
+    assert address_keys("Cra 7 # 71-21, Bogotá", "CO") == ["71-21|carrera 7"]
+    assert "56|clarence street" in address_keys("Level 3/56 Clarence St, Sydney", "AU")
     assert address_keys("B-404 Sunrise Residency, 12 Station Road", "IN") == []
 
 
@@ -277,6 +282,23 @@ def test_an_outline_outranks_a_distant_listing_of_the_same_name(installed):
     answer = OpenTrace().validate_pin("Example Tower", *from_xy(600, 600, CENTRE), accuracy_m=5)
     # The pin is at the listing. That is a question, not a wrong pin.
     assert (answer.verdict, answer.confidence) == ("ambiguous", None)
+
+
+def test_names_in_other_languages_and_short_forms_are_found():
+    data = _dataset("AE", "Asia/Dubai", building_names={"house": "برج خليفة"},
+                    other_names={"house": ("Burj Khalifa", "The Tower")})
+    book = AddressBook(data)
+    for text in ("Burj Khalifa, Dubai", "برج خليفة, Dubai", "Tower"):
+        assert book.match(text).destination_id == "house", text
+
+
+def test_a_street_beside_a_number_is_not_the_name_of_a_place():
+    for name in ("St George", "George Street"):
+        book = AddressBook(_dataset("AU", "Australia/Sydney", building_names={"house": name}))
+        assert book.match("455 George Street, Sydney NSW 2000").destination_id is None
+    swapped = AddressBook(_dataset("GB", "UTC", building_names={"house": "Park Tower"}))
+    assert swapped.match("Tower Park, London").destination_id is None
+    assert swapped.match("Park Tower, London").destination_id == "house"
 
 
 def test_coverage_names_the_gaps(installed):

@@ -167,7 +167,10 @@ def name_key(text: str, aliases: Mapping[str, str] | None = None) -> str:
         char if unicodedata.category(char)[0] in "LNM" else " "
         for char in _without_accents(normalize_text(text).casefold())
     )
-    return " ".join(table.get(word, word) for word in cleaned.split())
+    words = cleaned.split()
+    if len(words) > 1 and words[0] == "st":
+        words[0] = "saint"  # "St George" is not a street.
+    return " ".join(table.get(word, word) for word in words)
 
 
 #: Words that tell apart otherwise equal names, in canonical spelling.

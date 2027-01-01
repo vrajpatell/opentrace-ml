@@ -31,9 +31,31 @@ _UNIT = re.compile(
     r"(?:[#,]|\s(?:ste|suite|fl|flr|floor|rm|room|unit|apt|level|lvl|\d+(?:st|nd|rd|th)?\s"
     r"(?:fl|floor))\b).*$", re.IGNORECASE,
 )
-_NUMBER_FIRST = re.compile(r"(\d+[a-z]?)\s+(.+)", re.IGNORECASE)
-_NUMBER_LAST = re.compile(r"(.+?)\s+(\d+[a-z]?)", re.IGNORECASE)
-_NOT_STREETS = frozenset({"flat", "unit", "floor", "room", "apt", "apartment", "suite", "level"})
+_NUMBER = r"\d+[a-z]?(?:-\d+[a-z]?)?"
+_NUMBER_FIRST = re.compile(rf"({_NUMBER})\s+(.+)", re.IGNORECASE)
+_NUMBER_LAST = re.compile(rf"(.+?)\s+({_NUMBER})", re.IGNORECASE)
+#: "3/56 Clarence St" and "Level 3/56 Clarence St": a unit before the house number.
+_UNIT_SLASH = re.compile(r"^[^/]*/\s*(?=\d)")
+#: "Jalan Thamrin No. 1" and "Rua Augusta nº 20": a word before the number.
+_NUMBER_WORD = re.compile(r"\b(?:no\.?|n[º°]|num\.?)\s*(?=\d)", re.IGNORECASE)
+#: Colombia: "Calle 26 # 59-41" is on Calle 26, past the corner with 59, at 41 m.
+_CROSS_STREET = re.compile(
+    r"(.+?\d+\s*[a-z]?(?:\s*bis)?)\s*(?:#|no\.?)\s*(\d+\s*[a-z]?)\s*-\s*(\d+).*", re.IGNORECASE
+)
+_NOT_STREETS = frozenset(
+    ["flat", "unit", "floor", "room", "apartment", "suite", "level", "office", "shop", "sala", "conjunto", "conj", "andar", "loja", "box"]
+)
+#: Short street words that mean something else in another country.
+_LOCAL_WORDS = {
+    "BR": {"r": "rua", "al": "alameda", "avenida": "avenue", "pca": "praca"},
+    "PT": {"r": "rua", "avenida": "avenue", "pca": "praca"},
+    "FR": {"r": "rue", "bd": "boulevard", "pl": "place"},
+    "ES": {"c": "calle", "avenida": "avenue", "avda": "avenue"},
+    "CO": {"cl": "calle", "cll": "calle", "cra": "carrera", "kr": "carrera", "cr": "carrera"},
+    "ID": {"jl": "jalan", "jln": "jalan"},
+    "MX": {"avenida": "avenue"},
+    "IT": {"v": "via", "p": "piazza"},
+}
 #: A Japanese block address such as 銀座4丁目12-15: town, chome, block and house.
 _BLOCK = re.compile(
     r"(?P<town>[^\d\s,、〒-]+?)(?P<a>\d+)(?:丁目|-)(?P<b>\d+)(?:番地?|-)?(?:の)?(?P<c>\d+)?"
@@ -57,7 +79,12 @@ def street_key(text: str, country: str | None) -> str | None:
             return None
         town = _WIDER.sub("", found["town"])
         return f"{town}|{found['a']}-{found['b']}-{found['c']}" if town else None
-    line = _UNIT.sub("", text).strip()
+    if country in ("AU", "NZ"):
+        text = _UNIT_SLASH.sub("", text)
+    if country == "CO" and (crossing := _CROSS_STREET.fullmatch(text)) is not None:
+        corner = crossing[2].replace(" ", "").casefold()
+        return f"{corner}-{crossing[3]}|{name_key(crossing[1], _LOCAL_WORDS['CO'])}"
+    line = _UNIT.sub("", _NUMBER_WORD.sub("", text)).strip()
     first, last = _NUMBER_FIRST.fullmatch(line), _NUMBER_LAST.fullmatch(line)
     if first is not None:
         number, street = first[1], first[2]
@@ -65,7 +92,9 @@ def street_key(text: str, country: str | None) -> str | None:
         number, street = last[2], last[1]
     else:
         return None
-    words = [_ORDINALS.get(w, w) for w in name_key(street).split()]
+    words = [
+        _ORDINALS.get(w, w) for w in name_key(street, _LOCAL_WORDS.get(country or "")).split()
+    ]
     if sum(c.isalpha() for c in "".join(words)) < 3 or _NOT_STREETS & set(words):
         return None
     return f"{number.casefold()}|{' '.join(words)}"
@@ -73,7 +102,7 @@ def street_key(text: str, country: str | None) -> str | None:
 
 def address_keys(text: str, country: str | None) -> list[str]:
     """Keys of every comma-separated part that looks like a street address."""
-    parts = [p.strip() for p in re.split(r"[,\n;、]", text)]
+    parts = [p.strip() for p in re.split(r"[,\n;、]|\s[-–]\s", text)]
     # "Avenida Paulista, 1578" keeps its number in a part of its own.
     parts += [f"{a} {b}" for a, b in pairwise(parts) if b.isdigit() and not a[:1].isdigit()]
     found = [street_key(p, country) for p in parts if p]
@@ -117,8 +146,7 @@ def from_listings(
     """Group ``(address line, postal code, position)`` into agreed address points."""
     groups: dict[tuple[str, str], list[LatLon]] = {}
     for line, postal, position in listings:
-        key = street_key(line, country)
-        if key is not None:
+        for key in address_keys(line, country):
             groups.setdefault((key, _area(postal, country)), []).append(position)
     found = []
     for (key, area), positions in sorted(groups.items()):

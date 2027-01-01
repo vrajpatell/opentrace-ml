@@ -17,7 +17,9 @@ Any country (see `docs/WORLDWIDE.md`):
 - `parse_address(text, country=...)`; a country is never assumed.
 - Datasets record their country and time zone. `prepare.py` takes any box, and 16 more
   city presets.
-- Street addresses on which two or more business listings agree.
+- Street addresses on which two or more business listings agree, and building names in
+  English, local languages and short forms.
+- `docs/MODEL_REVIEW.md`: five pretrained models and three datasets reviewed, none added.
 - A distant pin is no longer called wrong when the place is known only from a listing, or
   when map sources disagree about it.
 - Motorcycles on motorways and walking on cycle tracks are unknown outside India, not

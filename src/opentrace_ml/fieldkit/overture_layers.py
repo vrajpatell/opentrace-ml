@@ -239,6 +239,22 @@ def read_building_names(path: Path) -> dict[str, str]:
     }
 
 
+def read_other_names(path: Path, languages: Iterable[str]) -> dict[str, tuple[str, ...]]:
+    """English, local-language, short and former names by record ID, without the main one."""
+    wanted = {"en", *languages}
+    found = {}
+    for row in _rows(path, ("id", "names")):
+        names = row["names"]
+        if not names or not names["primary"]:
+            continue
+        others = [value for language, value in names["common"] or () if language in wanted]
+        others += [rule["value"] for rule in names["rules"] or ()]
+        kept = tuple(dict.fromkeys(v for v in others if v and v != names["primary"]))
+        if kept:
+            found[row["id"]] = kept
+    return found
+
+
 def read_infrastructure(path: Path) -> tuple[list[Gate], list[Wall]]:
     """Gates and lift gates with their tags, and mapped walls and fences."""
     gates, walls = [], []

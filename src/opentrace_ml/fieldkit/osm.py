@@ -25,6 +25,7 @@ from defusedxml.ElementTree import iterparse
 from ..lastmile._geometry import LatLon, distance_m
 from ..lastmile.contracts import Access, VehicleClass
 from ..lastmile.network import RestrictionKind
+from ..world import country as country_facts
 from .builder import (
     ALL_VEHICLES,
     MOTOR_VEHICLES,
@@ -105,6 +106,9 @@ class MappedEntrance:
     house_number: str | None = None
 
 
+_OTHER_NAMES = ("name:en", "short_name", "alt_name", "official_name", "old_name")
+
+
 @dataclass(frozen=True, slots=True)
 class OsmLayers:
     roads: tuple[RoadRecord, ...]
@@ -119,6 +123,7 @@ class OsmLayers:
     report: Mapping[str, int]
     #: Names by building ID, where mapped.
     building_names: Mapping[str, str] = field(default_factory=dict)
+    other_names: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 def read_osm(path: Path, *, box: GeoBox | None = None) -> OsmExtract:
@@ -409,7 +414,7 @@ def to_layers(extract: OsmExtract, country: str | None = None) -> OsmLayers:
              access=gate_access(n.tags), name=n.tags.get("name"))
         for key, n in sorted(extract.nodes.items()) if n.tags.get("barrier") in _GATES
     ]
-    buildings, areas, walls, numbers, names = [], [], [], {}, {}
+    buildings, areas, walls, numbers, names, others = [], [], [], {}, {}, {}
     doors: dict[int, str] = {}
     for key, way in sorted(extract.ways.items()):
         ring = [
@@ -426,6 +431,12 @@ def to_layers(extract: OsmExtract, country: str | None = None) -> OsmLayers:
                 numbers[building_id] = tags["addr:housenumber"]
             if "name" in tags:
                 names[building_id] = tags["name"]
+                more = [tags.get(k) for k in _OTHER_NAMES]
+                if country is not None:
+                    more += [tags.get(f"name:{x}") for x in country_facts(country).languages]
+                extra = tuple(v for v in dict.fromkeys(more) if v and v != tags["name"])
+                if extra:
+                    others[building_id] = extra
         elif tags.get("barrier") in _WALLS and len(ring) >= 2:
             walls.append(Wall(f"wall:w{key}", tuple(ring)))
         elif closed and (tags.get("landuse") in _AREAS or tags.get("amenity") in _CAMPUSES):
@@ -445,5 +456,5 @@ def to_layers(extract: OsmExtract, country: str | None = None) -> OsmLayers:
     )
     return OsmLayers(
         tuple(records), turns, tuple(gates), tuple(walls), tuple(buildings), tuple(areas),
-        tuple(entrances), numbers, dict(report), names,
+        tuple(entrances), numbers, dict(report), names, others,
     )

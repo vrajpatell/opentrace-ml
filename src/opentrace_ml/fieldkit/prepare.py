@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime
 from datetime import timezone as tz
 from pathlib import Path
 
 from ..lastmile._geometry import LatLon, point_in_polygon
+from ..world import country as country_facts
 from . import overture_layers
 from .builder import RoadRecord, build_network, find_compounds
 from .dataset import Dataset
@@ -117,6 +118,25 @@ def places_source(release: str, retrieved_at: str) -> Source:
     )
 
 
+def _other_names(
+    raw: Path, code: str | None, buildings: Container[str], places: Sequence[MapPlace]
+) -> dict[str, tuple[str, ...]]:
+    languages = () if code is None else country_facts(code).languages
+    found = {
+        k: v for k, v in
+        overture_layers.read_other_names(raw / "building.parquet", languages).items()
+        if k in buildings
+    }
+    if places:
+        kept = {p.place_id for p in places}
+        found.update({
+            f"place:{k}": v for k, v in
+            overture_layers.read_other_names(raw / "place.parquet", languages).items()
+            if f"place:{k}" in kept
+        })
+    return found
+
+
 def from_overture(
     raw: Path, dataset_id: str, box: GeoBox, *, release: str, retrieved_at: datetime,
     detections: Iterable[DetectedBuilding] | None = None,
@@ -179,6 +199,7 @@ def from_overture(
             k: v for k, v in
             overture_layers.read_building_names(raw / "building.parquet").items() if k in centres
         },
+        other_names=_other_names(raw, country, centres, places),
         addresses=tuple(addresses),
     )
 
@@ -212,4 +233,5 @@ def from_osm(
         manifest, built.network, BuildingLayer.build(layers.buildings), tuple(owned),
         tuple(_named(compounds, layers.areas, centres)), (), layers.areas, layers.walls,
         layers.entrances, layers.house_numbers, layers.building_names,
+        layers.other_names,
     )

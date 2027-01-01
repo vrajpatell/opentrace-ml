@@ -31,7 +31,9 @@ nav:
   - Home: index.md
   - ML capabilities: ML_CAPABILITIES.md
   - Last-mile delivery: LAST_MILE.md
-  - Any place in the world: WORLDWIDE.md
+  - Any place in the world:
+      - Guide: WORLDWIDE.md
+      - Model and dataset review: MODEL_REVIEW.md
   - Fieldkit:
       - Real maps and the JSON contract: FIELDKIT.md
       - Evaluation and field trials: FIELD_EVALUATION.md
